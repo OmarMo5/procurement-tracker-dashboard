@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
-  AreaChart, Area, Legend,
+  Legend,
 } from 'recharts';
 import { compact, money, num, monthLabel } from '../lib/format.js';
 
@@ -19,7 +19,7 @@ function useNarrow() {
 }
 const shorten = (s, max) => (s.length > max ? s.slice(0, max - 2).trimEnd() + '…' : s);
 
-const axis = { stroke: 'var(--axis)', fontSize: 11, tickLine: false, axisLine: false };
+const axis = { stroke: 'var(--axis)', fontSize: 12, tickLine: false, axisLine: false };
 
 function Tip({ active, payload, label, fmt = money, unit = 'SAR' }) {
   if (!active || !payload?.length) return null;
@@ -41,16 +41,16 @@ export function SystemChart({ data }) {
   const narrow = useNarrow();
   const rows = data.slice(0, 10).map((d) => ({ ...d, short: shorten(d.name, narrow ? 22 : 26) }));
   return (
-    <div dir="ltr" style={{ height: Math.max(260, rows.length * 34 + 40) }}>
+    <div dir="ltr" style={{ height: Math.max(260, rows.length * 38 + 40) }}>
       <ResponsiveContainer>
-        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 16, top: 4, bottom: 4 }} barSize={14}>
+        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 16, top: 4, bottom: 4 }} barSize={18}>
           <CartesianGrid horizontal={false} stroke="var(--grid)" />
           <XAxis type="number" tickFormatter={compact} {...axis} />
           <YAxis type="category" dataKey="short" width={narrow ? 104 : 170} interval={0} {...axis} />
           <Tooltip content={<Tip />} cursor={{ fill: 'var(--hover)' }} />
           <Legend wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: 'var(--muted)' }}>{v}</span>} />
-          <Bar dataKey="received" name="Supplied" stackId="a" fill="var(--accent)" radius={[4, 0, 0, 4]} />
-          <Bar dataKey="remaining" name="Remaining" stackId="a" fill="var(--neutral)" radius={[0, 4, 4, 0]} />
+          <Bar dataKey="received" name="Supplied" stackId="a" fill="var(--bar)" stroke="var(--surface)" strokeWidth={1} />
+          <Bar dataKey="remaining" name="Remaining" stackId="a" fill="var(--neutral)" stroke="var(--surface)" strokeWidth={1} radius={[0, 5, 5, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -65,14 +65,14 @@ export function StatusChart({ data }) {
   const rows = (rest ? [...top, { name: `Other (${data.length - 9} statuses)`, value: rest }] : top)
     .map((d) => ({ ...d, short: shorten(d.name, narrow ? 22 : 26) }));
   return (
-    <div dir="ltr" style={{ height: Math.max(260, rows.length * 34 + 40) }}>
+    <div dir="ltr" style={{ height: Math.max(260, rows.length * 38 + 40) }}>
       <ResponsiveContainer>
-        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 44, top: 4, bottom: 4 }} barSize={14}>
+        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 44, top: 4, bottom: 4 }} barSize={18}>
           <XAxis type="number" hide />
           <YAxis type="category" dataKey="short" width={narrow ? 104 : 170} interval={0} {...axis} />
           <Tooltip content={<Tip fmt={num} unit="lines" />} cursor={{ fill: 'var(--hover)' }} />
-          <Bar dataKey="value" name="Lines" fill="var(--accent)" radius={[0, 3, 3, 0]}
-            label={{ position: 'right', fill: 'var(--muted)', fontSize: 11, formatter: num }} />
+          <Bar dataKey="value" name="Lines" fill="var(--bar)" radius={[0, 5, 5, 0]}
+            label={{ position: 'right', fill: 'var(--text)', fontSize: 12, fontWeight: 600, formatter: num }} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -83,14 +83,14 @@ export function SupplierChart({ data }) {
   const narrow = useNarrow();
   const rows = data.slice(0, 8).map((d) => ({ ...d, short: shorten(d.name, narrow ? 22 : 26) }));
   return (
-    <div dir="ltr" style={{ height: 280 }}>
+    <div dir="ltr" style={{ height: 320 }}>
       <ResponsiveContainer>
-        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 52, top: 4, bottom: 4 }} barSize={14}>
+        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 52, top: 4, bottom: 4 }} barSize={18}>
           <XAxis type="number" hide />
           <YAxis type="category" dataKey="short" width={narrow ? 104 : 170} interval={0} {...axis} />
           <Tooltip content={<Tip />} cursor={{ fill: 'var(--hover)' }} />
-          <Bar dataKey="total" name="PO value" fill="var(--accent)" radius={[0, 3, 3, 0]}
-            label={{ position: 'right', fill: 'var(--muted)', fontSize: 11, formatter: compact }} />
+          <Bar dataKey="total" name="PO value" fill="var(--bar)" radius={[0, 5, 5, 0]}
+            label={{ position: 'right', fill: 'var(--text)', fontSize: 12, fontWeight: 600, formatter: compact }} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -100,21 +100,15 @@ export function SupplierChart({ data }) {
 export function TrendChart({ data }) {
   const rows = data.map((d) => ({ ...d, label: monthLabel(d.month) }));
   return (
-    <div dir="ltr" style={{ height: 250 }}>
+    <div dir="ltr" style={{ height: 320 }}>
       <ResponsiveContainer>
-        <AreaChart data={rows} margin={{ left: 0, right: 8, top: 10, bottom: 0 }}>
-          <defs>
-            <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.2} />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
+        <BarChart data={rows} margin={{ left: 0, right: 8, top: 10, bottom: 0 }} maxBarSize={34}>
           <CartesianGrid vertical={false} stroke="var(--grid)" />
           <XAxis dataKey="label" {...axis} />
           <YAxis tickFormatter={compact} {...axis} width={52} />
-          <Tooltip content={<Tip />} />
-          <Area type="monotone" dataKey="value" name="PO value" stroke="var(--accent)" strokeWidth={2} fill="url(#trendFill)" />
-        </AreaChart>
+          <Tooltip content={<Tip />} cursor={{ fill: 'var(--hover)' }} />
+          <Bar dataKey="value" name="PO value" fill="var(--bar)" radius={[5, 5, 0, 0]} />
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

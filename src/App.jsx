@@ -1,20 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveData } from './hooks/useLiveData.js';
 import { buildModel, filterItems, prepareLines, DEFAULT_FX } from './lib/model.js';
-import { money, num, pct, compact, date, days, timeAgo, CUR_NAME, CUR_SYMBOL } from './lib/format.js';
-import { Card, Kpi, Ring, Bar, Badge, Icon, Select, AnimNum } from './components/ui.jsx';
+import { money, num, pct, compact, date, days, timeAgo, CUR_NAME } from './lib/format.js';
+import { Card, Bar, Icon, Select, AnimNum } from './components/ui.jsx';
 import { SystemChart, StatusChart, SupplierChart, TrendChart } from './components/Charts.jsx';
+import Water, { TANK } from './components/Water.jsx';
+import Outlook from './components/Outlook.jsx';
+import River from './components/River.jsx';
 import DateFilter from './components/DateFilter.jsx';
 import { fieldLabel, rangeText } from './lib/dates.js';
 import POTable, { VIEWS } from './components/POTable.jsx';
 
 const ALERT_DAYS = 5;
+const FULL = 0.86; // how high in the headline picture 100% sits
 const NO_FILTERS = { category: '', system: '', supplier: '', currency: '', search: '', dateField: 'poDate', period: '', from: '', to: '' };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 
 export default function App({ user, onLogout, onExpired }) {
   const { data, status, conn, pulse, refresh, upload } = useLiveData(onExpired);
-  const [theme, setTheme] = useState(() => load('qd-theme', 'dark'));
+  const [theme, setTheme] = useState(() => load('qd-view', 'dark'));
   const [fx, setFx] = useState(() => ({ ...DEFAULT_FX, ...load('qd-fx', {}) }));
   const [filters, setFilters] = useState(NO_FILTERS);
   const [tab, setTab] = useState('alerts');
@@ -24,7 +28,7 @@ export default function App({ user, onLogout, onExpired }) {
   const tableRef = useRef(null);
   const [parkedTab, setParkedTab] = useState('cancelled');
 
-  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('qd-theme', JSON.stringify(theme)); }, [theme]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('qd-view', JSON.stringify(theme)); }, [theme]);
   useEffect(() => { localStorage.setItem('qd-fx', JSON.stringify(fx)); }, [fx]);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -87,12 +91,18 @@ export default function App({ user, onLogout, onExpired }) {
     hold: { label: 'On hold', rows: m.onHold, empty: 'No items on hold' },
     deleted: { label: 'Deleted', rows: m.deleted, empty: 'No deleted POs' },
   };
-  const alerts = [
-    { tab: 'alerts', tone: 'red', n: m.overdue.length, text: 'past the expected arrival date' },
-    { tab: 'alerts', tone: 'amber', n: m.soon.length, text: `expected to arrive within ${ALERT_DAYS} days` },
-    { tab: 'inv', tone: 'amber', n: m.noInv.length, text: 'arrived without a complete invoice' },
-    { tab: 'dn', tone: 'amber', n: m.noDn.length, text: 'arrived without a complete delivery note' },
-  ].filter((x) => x.n > 0);
+  const attention = [
+    { tab: 'alerts', tone: 'red', label: 'Late deliveries', n: m.overdue.length, foot: <><b className="num">{num(m.soon.length)}</b> more due within {ALERT_DAYS} days</> },
+    { tab: 'pay', tone: 'blue', label: 'Awaiting payment', n: m.awaitingPay.length, foot: <>{num(m.payLines)} items worth <b className="num">{compact(m.paySAR)}</b> SAR</> },
+    { tab: 'inv', tone: 'amber', label: 'Arrived, no invoice', n: m.noInv.length, foot: <>{num(m.noInvLines)} items worth <b className="num">{compact(m.noInvSAR)}</b> SAR</> },
+    { tab: 'dn', tone: 'amber', label: 'Arrived, no delivery note', n: m.noDn.length, foot: <>{num(m.noDnLines)} items worth <b className="num">{compact(m.noDnSAR)}</b> SAR</> },
+  ];
+  const share = (v) => (m.totalSAR ? Math.max(0, v / m.totalSAR) : 0);
+  const split = [
+    { key: 'supplied', label: 'Supplied', value: m.receivedSAR },
+    { key: 'unpaid', label: 'Waiting for payment', value: m.paySAR },
+    { key: 'open', label: 'Still to be delivered', value: Math.max(0, m.remainingSAR - m.paySAR) },
+  ];
   const fileName = (k) => `qiddiyah-${k}${dated ? `-${filters.dateField}-${filters.from || 'start'}-to-${filters.to || 'now'}` : ''}`;
 
   const empty = !items.length;
@@ -100,7 +110,7 @@ export default function App({ user, onLogout, onExpired }) {
   return (
     <div className="app">
       {pulse > 0 && <div key={pulse} className="sync-line" aria-hidden="true" />}
-      <header className="topbar">
+      <header className={`topbar ${empty ? '' : 'over'}`}>
         <div className="brand">
           <div className="logo"><Icon name="wave" size={26} stroke={2.2} /></div>
           <div>
@@ -140,9 +150,41 @@ export default function App({ user, onLogout, onExpired }) {
       {empty ? (
         <EmptyState status={status} conn={conn} upload={upload} />
       ) : (
-        <main className="content">
+        <main>
+          {/* headline: supply progress as the level of the water */}
+          <section className="hero" aria-label="Supply progress">
+            <Water scene={TANK} level={Math.min(1, share(m.receivedSAR)) * FULL} />
+            <div className="hero-main">
+              <h2>Supplied so far</h2>
+              <div className="hero-figure num"><AnimNum value={m.supplyPct} format={pct} /></div>
+              <p><b className="num"><AnimNum value={m.receivedSAR} format={compact} /></b> of <b className="num"><AnimNum value={m.totalSAR} format={compact} /></b> SAR, before VAT</p>
+              <dl className="hero-facts">
+                <div><dt>Purchase orders</dt><dd className="num"><AnimNum value={m.live.length} format={num} /></dd></div>
+                <div><dt>By quantity</dt><dd className="num">{pct(m.qtyPct)}</dd></div>
+                <div><dt>Units remaining</dt><dd className="num"><AnimNum value={m.remainingQty} format={num} /></dd></div>
+                <div><dt>Lines without a PO</dt><dd className="num">{num(m.noPo.length)}</dd></div>
+              </dl>
+            </div>
+            <ul className="gauge" style={{ '--full': FULL }}>
+              {split.map((x) => (
+                <li key={x.key} className={`g-${x.key} ${share(x.value) < 0.09 ? 'thin' : ''}`} style={{ '--s': share(x.value) }} title={`${x.label}: ${money(x.value)} SAR`}>
+                  <span>{x.label}</span><b className="num"><AnimNum value={x.value} format={compact} /> <small>SAR</small></b>
+                </li>
+              ))}
+            </ul>
+            <div className="attention" role="group" aria-label="Needs attention">
+              {attention.map((x) => (
+                <button key={x.tab} type="button" className={`att t-${x.n ? x.tone : 'none'}`} onClick={() => goTab(x.tab)}>
+                  <span className="att-value num"><AnimNum value={x.n} format={num} /></span>
+                  <span className="att-label">{x.label} <Icon name="arrowRight" size={16} stroke={2.2} /></span>
+                  <span className="att-foot">{x.foot}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           {/* filters */}
-          <div className="filters">
+          <div className="filter-bar"><div className="filters">
             <div className="search">
               <Icon name="search" size={16} />
               <input placeholder="Search by PO number, PN, supplier, description…" value={filters.search} onChange={(e) => setF('search')(e.target.value)} />
@@ -153,7 +195,9 @@ export default function App({ user, onLogout, onExpired }) {
             <Select value={filters.currency} onChange={setF('currency')} options={opts.currency} placeholder="All currencies" />
             <DateFilter value={filters} onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))} />
             {anyFilter && <button className="btn ghost sm" onClick={() => setFilters(NO_FILTERS)}><Icon name="x" size={14} /> Clear</button>}
-          </div>
+          </div></div>
+
+          <div className="content">
 
           {dated && (
             <div className="range-note" role="status">
@@ -165,83 +209,24 @@ export default function App({ user, onLogout, onExpired }) {
             </div>
           )}
 
-          {/* alert banner */}
-          {alerts.length > 0 && (
-            <section className="alert-panel" aria-label="Needs attention">
-              <span className="alert-icon"><Icon name="bell" size={20} /></span>
-              <div className="alert-list">
-                {alerts.map((x) => (
-                  <button key={x.text} className={`alert-item t-${x.tone}`} onClick={() => goTab(x.tab)}>
-                    <b className="num">{num(x.n)}</b> <span>{x.n === 1 ? 'PO' : 'POs'} {x.text}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          <Card title="Delivery outlook" subtitle="Orders still to arrive, on their expected date. A bigger circle means more value to supply. Select one to open its list."><Outlook pos={m.live} today={today} onPick={goTab} /></Card>
 
-          {/* KPIs */}
-          <div className="kpis">
-            <Kpi icon="doc" label="Purchase orders" value={<AnimNum value={m.live.length} format={num} />} unit="POs"
-              foot={<>{num(m.qty)} units · {m.noPo.length ? <>{num(m.noPo.length)} lines without PO</> : 'every line has a PO'}</>} onClick={() => goTab('all')} />
-            <Kpi icon="coins" label="Total value (SAR)" value={<AnimNum value={m.totalSAR} format={compact} />} unit="SAR"
-              foot={<><span className="num"><AnimNum value={m.totalSAR} format={money} /></span> before VAT</>} hint="Sum of PO values before VAT, converted at the set exchange rates. Cancelled and on-hold items are not included" />
-            <Kpi icon="truck" label="Supplied (value)" value={<AnimNum value={m.receivedSAR} format={compact} />} unit="SAR"
-              foot={<><Bar value={m.supplyPct} /> <span className="num">{pct(m.supplyPct)}</span></>} />
-            <Kpi icon="box" label="Remaining to supply" value={<AnimNum value={m.remainingSAR} format={compact} />} unit="SAR"
-              foot={<><span className="num">{num(m.remainingQty)}</span> units remaining</>} onClick={() => goTab('remaining')} active={tab === 'remaining'} />
-            <Kpi icon="coins" label="Awaiting payment" value={<AnimNum value={m.awaitingPay.length} format={num} />} unit="POs"
-              foot={<span><b className="num">{compact(m.paySAR)}</b> SAR waiting for payment</span>} onClick={() => goTab('pay')} active={tab === 'pay'} />
-            <Kpi icon="clock" label="Late deliveries" value={<AnimNum value={m.overdue.length} format={num} />} unit="POs"
-              foot={<span><b className="num">{num(m.soon.length)}</b> more due within {ALERT_DAYS} days</span>} onClick={() => goTab('alerts')} active={tab === 'alerts'} />
-            <Kpi icon="invoice" label="Arrived, no invoice" value={<AnimNum value={m.noInv.length} format={num} />} unit="POs"
-              foot={<span>{num(m.noInvLines)} items worth <b className="num">{compact(m.noInvSAR)}</b> SAR</span>} onClick={() => goTab('inv')} active={tab === 'inv'} />
-            <Kpi icon="doc" label="Arrived, no delivery note" value={<AnimNum value={m.noDn.length} format={num} />} unit="POs"
-              foot={<span>{num(m.noDnLines)} items worth <b className="num">{compact(m.noDnSAR)}</b> SAR</span>} onClick={() => goTab('dn')} active={tab === 'dn'} />
-          </div>
-
-          {/* progress + currencies */}
-          <div className="grid g-progress">
-            <Card title="Supply progress by value" subtitle="Value received ÷ total PO value (SAR)">
-              <div className="progress-panel">
-                <Ring value={m.supplyPct} label={<AnimNum value={m.supplyPct} format={pct} />} sub="of value" size={170} />
-                <div className="progress-stats">
-                  <Stat label="Total value" value={<><AnimNum value={m.totalSAR} format={money} /> SAR</>} />
-                  <Stat label="Supplied" value={<><AnimNum value={m.receivedSAR} format={money} /> SAR</>} tone="accent" />
-                  <Stat label="Remaining" value={<><AnimNum value={m.remainingSAR} format={money} /> SAR</>} />
-                  <Stat label="Supply progress by quantity" value={pct(m.qtyPct)} />
-                </div>
-              </div>
-            </Card>
-            <Card title="Total value by currency" subtitle="Original value and its SAR equivalent" actions={<button className="btn ghost sm" onClick={() => setShowFx(true)}>Exchange rates</button>}>
-              <div className="cur-grid">
-                {m.byCurrency.map((c) => (
-                  <div key={c.currency} className="cur-card">
-                    <div className="cur-head">
-                      <span className="cur-sym">{CUR_SYMBOL[c.currency] ?? c.currency}</span>
-                      <div><b>{c.currency}</b><div className="muted small">{CUR_NAME[c.currency] ?? ''} · {num(c.count)} {c.count === 1 ? 'PO' : 'POs'}</div></div>
-                    </div>
-                    <div className="cur-value num"><AnimNum value={c.value} format={money} /></div>
-                    <div className="muted small num">≈ {money(c.valueSAR)} SAR {c.currency !== 'SAR' && <>· rate {c.rate}</>}</div>
-                    <Bar value={c.value ? c.received / c.value : 0} />
-                    <div className="cur-foot small"><span>supplied {pct(c.value ? c.received / c.value : 0, 0)}</span><span>remaining <b className="num">{compact(c.remaining)}</b></span></div>
-                  </div>
-                ))}
-                {!m.byCurrency.length && <p className="muted">No values</p>}
-              </div>
-            </Card>
-          </div>
-
-          {/* funnel */}
-          <Card title="PO pipeline" subtitle="From PO issue to full delivery">
-            <div className="funnel">
-              {m.funnel.map((s, i) => (
-                <div key={s.key} className="funnel-step" style={{ '--w': `${m.funnel[0].value ? Math.max(8, (s.value / m.funnel[0].value) * 100) : 8}%`, '--i': i }}>
-                  <div className="funnel-bar"><span /></div>
-                  <div className="funnel-meta"><b className="num"><AnimNum value={s.value} format={num} /></b><span className="muted small">{s.label}</span></div>
+          <Card title="Value by currency" subtitle="Original value and its SAR equivalent" actions={<button className="btn ghost sm" onClick={() => setShowFx(true)}>Exchange rates</button>}>
+            <div className="cur-grid">
+              {m.byCurrency.map((c) => (
+                <div key={c.currency} className="cur-card">
+                  <div className="cur-head"><b>{c.currency}</b><span className="muted small">{CUR_NAME[c.currency] ?? ''} · {num(c.count)} {c.count === 1 ? 'PO' : 'POs'}</span></div>
+                  <div className="cur-value num"><AnimNum value={c.value} format={money} /></div>
+                  <div className="muted small num">{c.currency === 'SAR' ? 'Base currency' : <>{money(c.valueSAR)} SAR at {c.rate}</>}</div>
+                  <Bar value={c.value ? c.received / c.value : 0} />
+                  <div className="cur-foot small"><span>Supplied {pct(c.value ? c.received / c.value : 0, 0)}</span><span>Remaining <b className="num">{compact(c.remaining)}</b></span></div>
                 </div>
               ))}
+              {!m.byCurrency.length && <p className="muted">No values</p>}
             </div>
           </Card>
+
+          <Card title="Order pipeline" subtitle="How many purchase orders reached each stage"><River stages={m.funnel} /></Card>
 
           <div className="grid g-2">
             <Card title="Supply by system" subtitle="Top 10 systems by value · supplied vs remaining (SAR)"><SystemChart data={m.bySystem} /></Card>
@@ -253,7 +238,7 @@ export default function App({ user, onLogout, onExpired }) {
           </div>
 
           {/* tables */}
-          <section ref={tableRef} className="card tabs-card">
+          <section ref={tableRef} className="card tabs-card orders">
             <div className="tabs">
               {Object.entries(tabs).map(([k, t]) => (
                 <button key={k} className={`tab ${tab === k ? 'active' : ''} ${['alerts', 'inv', 'dn'].includes(k) && t.rows.length ? 'hot' : ''}`} onClick={() => setTab(k)}>
@@ -287,7 +272,6 @@ export default function App({ user, onLogout, onExpired }) {
             {m.estimatedCount > 0 && <span>* {m.estimatedCount} {m.estimatedCount === 1 ? 'PO has its' : 'POs have their'} supply % estimated from quantity (no Value Received)</span>}
             {m.unknownCurrencies.length > 0 && <span className="warn-text">Currencies without an exchange rate: {m.unknownCurrencies.join(', ')} (counted at 1)</span>}
             {data.missing?.length > 0 && <span>Missing columns: {data.missing.join(', ')}</span>}
-            <span>Read-only — the dashboard never modifies the sheet.</span>
             {m.mismatched.length > 0 && (
               <details className="foot-note">
                 <summary>{m.mismatched.length} {m.mismatched.length === 1 ? 'PO needs' : 'POs need'} checking in the sheet</summary>
@@ -296,6 +280,7 @@ export default function App({ user, onLogout, onExpired }) {
               </details>
             )}
           </footer>
+          </div>
         </main>
       )}
 
@@ -303,10 +288,6 @@ export default function App({ user, onLogout, onExpired }) {
       {toast && <div className="toast"><Icon name="check" size={16} /> {toast}</div>}
     </div>
   );
-}
-
-function Stat({ label, value, tone }) {
-  return <div className={`stat ${tone ? 's-' + tone : ''}`}><span className="muted small">{label}</span><b className="num">{value}</b></div>;
 }
 
 function FxModal({ fx, setFx, onClose, currencies }) {

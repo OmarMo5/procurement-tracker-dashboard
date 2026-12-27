@@ -30,6 +30,10 @@ const P = {
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  card: 'M3 6h18v12H3zM3 10h18M7 14.5h4',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  archive: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
   shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4',
 };
 
@@ -95,42 +99,6 @@ export function Card({ title, subtitle, actions, children, className = '', pad =
       )}
       <div className={pad ? 'card-body' : ''}>{children}</div>
     </section>
-  );
-}
-
-export function Kpi({ icon, label, value, unit, foot, onClick, active, hint }) {
-  return (
-    <button type="button" className={`kpi ${onClick ? 'clickable' : ''} ${active ? 'active' : ''}`} onClick={onClick} title={hint}>
-      <div className="kpi-top">
-        <span className="kpi-icon"><Icon name={icon} size={20} /></span>
-        <span className="kpi-label">{label}</span>
-      </div>
-      <div className="kpi-value">
-        <span className="num">{value}</span>
-        {unit && <span className="kpi-unit">{unit}</span>}
-      </div>
-      {foot && <div className="kpi-foot">{foot}</div>}
-    </button>
-  );
-}
-
-export function Ring({ value = 0, size = 150, stroke = 14, label, sub }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(1, useGrow(value)));
-  return (
-    <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--track)" strokeWidth={stroke} fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--accent)" strokeWidth={stroke} fill="none"
-          strokeLinecap="round" strokeDasharray={`${c * v} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)' }} />
-      </svg>
-      <div className="ring-center">
-        <div className="ring-value num">{label}</div>
-        {sub && <div className="muted small">{sub}</div>}
-      </div>
-    </div>
   );
 }
 
