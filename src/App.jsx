@@ -246,9 +246,9 @@ export default function App({ user, onLogout, onExpired }) {
             </div>
           )}
 
-          <Card title="Delivery outlook" subtitle="Orders still to arrive, on their expected date. A bigger circle means more value to supply. Select one to open its list."><Outlook pos={m.live} today={today} onPick={goTab} /></Card>
+          <Card title="Delivery outlook" subtitle={`Orders still to arrive, on their expected date. A bigger circle means more value to supply.${printing.on ? '' : ' Select one to open its list.'}`}><Outlook pos={m.live} today={today} onPick={goTab} compactPlot={printing.on} /></Card>
 
-          <Card title="Value by currency" subtitle="Original value and its SAR equivalent" actions={<button className="btn ghost sm" onClick={() => setShowFx(true)}>Exchange rates</button>}>
+          <Card className="by-currency" title="Value by currency" subtitle="Original value and its SAR equivalent" actions={<button className="btn ghost sm" onClick={() => setShowFx(true)}>Exchange rates</button>}>
             <div className="cur-grid">
               {m.byCurrency.map((c) => (
                 <div key={c.currency} className="cur-card">

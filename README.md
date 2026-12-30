@@ -63,11 +63,14 @@ Settings are in `config.json`. Some can also be set with an environment variable
 | `pollSeconds` | `POLL_SECONDS` | Seconds between checks of the link (default 15) |
 | `port` | `API_PORT` | Server port (default 5050) |
 | `defaultCurrency` | | Currency to use when the sheet does not give one |
+| `exchangeRates` | | Rates to SAR, the same for every user. A change here shows on open screens within seconds, no restart needed |
 | `fillDownPO` | | Links lines without a PO number to the order above them |
 
 > **Keep the link private.** Anyone who has a sharing link can open the sheet, so do not commit a real one to a public repository.
 
-An `.xlsx` file can also be uploaded from the button at the top of the dashboard.
+If the sheet cannot be read, or a column the figures need was removed or renamed, the dashboard keeps the last good copy, says so at the top of the page, and shows a button to upload an `.xlsx` copy (up to 25 MB).
+
+The print button (or Ctrl+P) makes an A4 report with every row of the list that is open.
 
 ## Users and login
 

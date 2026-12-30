@@ -10,7 +10,7 @@ const KINDS = {
 };
 
 // Every order still to arrive, placed on its expected date. The size is the value still to be supplied.
-export default function Outlook({ pos, today, onPick }) {
+export default function Outlook({ pos, today, onPick, compactPlot = false }) {
   const box = useRef(null);
   const [width, setWidth] = useState(0);
   const [tip, setTip] = useState(null);
@@ -37,7 +37,7 @@ export default function Outlook({ pos, today, onPick }) {
     const lo = Math.min(now, ...data.map((d) => d.x)) - 12 * DAY, hi = Math.max(now, ...data.map((d) => d.x)) + 12 * DAY;
     const sx = (v) => pad + ((v - lo) / (hi - lo)) * (width - pad * 2);
     const top = Math.max(...data.map((d) => d.v), 1);
-    const size = (v) => (small ? 4 : 6) + Math.sqrt(Math.max(v, 0) / top) * (small ? 21 : 44);
+    const size = (v) => (small ? 4 : 6) + Math.sqrt(Math.max(v, 0) / top) * (small ? 21 : compactPlot ? 27 : 44);
     // largest first, each one as close to the middle line as the others allow
     const placed = [];
     for (const d of [...data].sort((a, b) => b.v - a.v)) {
@@ -56,7 +56,7 @@ export default function Outlook({ pos, today, onPick }) {
     for (; +m < hi; m.setUTCMonth(m.getUTCMonth() + 1)) months.push(+m);
     const step = Math.ceil(months.length / Math.max(2, Math.floor(width / 92)));
     return { placed, mid, height, sx, months: months.filter((_, i) => i % step === 0) };
-  }, [data, width, now]);
+  }, [data, width, now, compactPlot]);
 
   const total = (k) => data.filter((d) => d.kind === k);
   return (
@@ -86,7 +86,7 @@ export default function Outlook({ pos, today, onPick }) {
                 onMouseEnter={() => setTip({ ...o, y: plot.mid + o.cy })} onClick={() => onPick(KINDS[o.kind].tab)}>
                 <circle cx={o.cx} cy={plot.mid + o.cy} r={Math.max(o.r, 11)} fill="transparent" stroke="none" />
                 <circle className="ol-mark" cx={o.cx} cy={plot.mid + o.cy} r={o.r} />
-                {o.r > 27 && <text x={o.cx} y={plot.mid + o.cy + 4} textAnchor="middle">{o.p.poNum.replace(/^PO-0+/, 'PO-').slice(0, 8)}</text>}
+                {o.r > (compactPlot ? 20 : 27) && <text x={o.cx} y={plot.mid + o.cy + 4} textAnchor="middle">{o.p.poNum.replace(/^PO-0+/, 'PO-').slice(0, 8)}</text>}
               </g>
             ))}
           </svg>
