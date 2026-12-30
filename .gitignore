@@ -2,3 +2,4 @@ node_modules
 dist
 *.local.txt
 .cache
+secrets.local.json

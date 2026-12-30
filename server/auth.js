@@ -1,7 +1,7 @@
-// Simple login without a database: users live in an array (server/users.js).
+// Simple login without a database: users are listed in secrets.local.json.
 // Passwords are stored as scrypt hashes; sessions are kept in memory.
 import crypto from 'node:crypto';
-import { USERS } from './users.js';
+import { USERS } from './secrets.js';
 
 const COOKIE = 'qd_session';
 const SESSION_HOURS = 12;

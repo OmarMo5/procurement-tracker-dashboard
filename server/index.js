@@ -8,6 +8,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { parseWorkbook } from './parse.js';
 import { downloadShared } from './sharepoint.js';
+import { SOURCE_URL } from './secrets.js';
 import { verifyUser, createSession, getSession, destroySession, rateLimited, clearAttempts, isHttps } from './auth.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,7 +16,7 @@ const CONFIG = path.join(ROOT, 'config.json');
 const fileConfig = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
 const config = {
   ...fileConfig,
-  sourceUrl: process.env.SOURCE_URL ?? fileConfig.sourceUrl,
+  sourceUrl: process.env.SOURCE_URL ?? SOURCE_URL,
   localFile: process.env.SHEET_PATH ?? fileConfig.localFile,
   pollSeconds: Number(process.env.POLL_SECONDS ?? fileConfig.pollSeconds ?? 15),
   port: Number(process.env.API_PORT ?? fileConfig.port ?? 5050),

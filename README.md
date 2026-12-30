@@ -37,7 +37,7 @@ You need [Node.js](https://nodejs.org) 18 or newer.
    npm install
    ```
 
-2. Set your sheet link and sheet name in `config.json` (see [Configuration](#configuration)).
+2. Copy `secrets.example.json` to `secrets.local.json` and fill in the sheet link and the users. Set the sheet name in `config.json` (see [Configuration](#configuration)).
 
 3. Add a user (see [Users and login](#users-and-login)).
 
@@ -57,7 +57,6 @@ Settings are in `config.json`. Some can also be set with an environment variable
 
 | Setting | Environment variable | Meaning |
 |---|---|---|
-| `sourceUrl` | `SOURCE_URL` | SharePoint sharing link ("Anyone with the link") |
 | `localFile` | `SHEET_PATH` | Path to an `.xlsx` file on this machine. Leave `sourceUrl` empty when using it |
 | `sheetName` | | Name of the worksheet that holds the data |
 | `pollSeconds` | `POLL_SECONDS` | Seconds between checks of the link (default 15) |
@@ -66,7 +65,16 @@ Settings are in `config.json`. Some can also be set with an environment variable
 | `exchangeRates` | | Rates to SAR, the same for every user. A change here shows on open screens within seconds, no restart needed |
 | `fillDownPO` | | Links lines without a PO number to the order above them |
 
-> **Keep the link private.** Anyone who has a sharing link can open the sheet, so do not commit a real one to a public repository.
+The private values are kept apart, in `secrets.local.json`, which git ignores:
+
+| Value | Environment variable | Meaning |
+|---|---|---|
+| `sourceUrl` | `SOURCE_URL` | SharePoint sharing link ("Anyone with the link") |
+| `users` | | Who can sign in (see [Users and login](#users-and-login)) |
+
+On a hosted server, `SECRETS_PATH` can point to the file in another place.
+
+> **Never commit `secrets.local.json`.** Anyone who has the sharing link can open the sheet.
 
 If the sheet cannot be read, or a column the figures need was removed or renamed, the dashboard keeps the last good copy, says so at the top of the page, and shows a button to upload an `.xlsx` copy (up to 25 MB).
 
@@ -74,7 +82,7 @@ The print button (or Ctrl+P) makes an A4 report with every row of the list that 
 
 ## Users and login
 
-Users are listed in `server/users.js`. Passwords are stored as scrypt hashes, never as plain text.
+Users are listed under `users` in `secrets.local.json`. Passwords are stored as scrypt hashes, never as plain text.
 
 1. Create a hash:
 
@@ -84,8 +92,8 @@ Users are listed in `server/users.js`. Passwords are stored as scrypt hashes, ne
 
 2. Add the user to the list:
 
-   ```js
-   { username: 'name@example.com', name: 'Display name', hash: 'paste-the-hash-here' }
+   ```json
+   { "username": "name@example.com", "name": "Display name", "hash": "paste-the-hash-here" }
    ```
 
 3. Restart the server.
@@ -110,12 +118,13 @@ Everything is worked out per line and then added up per order, because one order
 
 ```text
 ├── config.json          Settings
+├── secrets.example.json Template for secrets.local.json
 ├── server/
 │   ├── index.js         HTTP server and API
 │   ├── sharepoint.js    Downloads the shared sheet
 │   ├── parse.js         Reads and cleans the Excel data
 │   ├── auth.js          Login and sessions
-│   └── users.js         Allowed users
+│   └── secrets.js       Reads secrets.local.json (sheet link and users)
 └── src/
     ├── App.jsx          Dashboard page
     ├── components/      Tables, charts, filters and login

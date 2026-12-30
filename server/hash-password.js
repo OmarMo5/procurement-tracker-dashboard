@@ -1,5 +1,5 @@
 // Usage:  npm run hash -- "the-password"
-// Prints the hash to paste into server/users.js
+// Prints the hash to paste into secrets.local.json
 import { hashPassword } from './auth.js';
 
 const pw = process.argv[2];
