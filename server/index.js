@@ -11,7 +11,8 @@ import { downloadShared } from './sharepoint.js';
 import { verifyUser, createSession, getSession, destroySession, rateLimited, clearAttempts, isHttps } from './auth.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fileConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+const CONFIG = path.join(ROOT, 'config.json');
+const fileConfig = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
 const config = {
   ...fileConfig,
   sourceUrl: process.env.SOURCE_URL ?? fileConfig.sourceUrl,
@@ -30,18 +31,35 @@ const state = {
   error: null,
 };
 
+// Exchange rates to SAR, the same for everyone. Read again when config.json changes, so a new rate needs no restart.
+const rates = { m: 0, values: {} };
+function exchangeRates() {
+  try {
+    const m = fs.statSync(CONFIG).mtimeMs;
+    if (m !== rates.m) {
+      const listed = JSON.parse(fs.readFileSync(CONFIG, 'utf8')).exchangeRates ?? {};
+      rates.values = Object.fromEntries(Object.entries(listed).map(([k, v]) => [k.toUpperCase(), Number(v)]).filter(([, v]) => v > 0));
+      rates.m = m;
+    }
+  } catch { /* the file is being saved: keep the last rates */ }
+  return rates.values;
+}
+
+// A copy may be uploaded only while the sheet itself cannot be read
+const canUpload = () => !state.payload || !!state.error || state.source === 'upload';
+
 const statusInfo = () => ({
   version: state.version, source: state.source, lastCheck: state.lastCheck,
   lastChange: state.lastChange, error: state.error, pollSeconds: config.pollSeconds,
-  hasData: !!state.payload,
+  hasData: !!state.payload, exchangeRates: exchangeRates(), canUpload: canUpload(),
 });
 
 function ingest(buf, source, at = new Date().toISOString()) {
   const hash = crypto.createHash('sha1').update(buf).digest('hex');
   state.lastCheck = at;
+  if (hash === state.hash) { state.error = null; state.source = source; return false; }
+  const parsed = parseWorkbook(buf, config); // throws on a sheet it cannot trust, and the data on screen stays as it was
   state.error = null;
-  if (hash === state.hash) return false;
-  const parsed = parseWorkbook(buf, config);
   state.hash = hash;
   state.version += 1;
   state.source = source;
@@ -77,8 +95,8 @@ async function pollRemote() {
     const buf = await downloadShared(config.sourceUrl);
     if (ingest(buf, 'sharepoint')) saveCache(buf);
   } catch (e) {
-    state.error = e.message;
-    console.warn('[sharepoint]', e.message);
+    state.error = e.name === 'TimeoutError' || e.message === 'fetch failed' ? 'SharePoint could not be reached.' : e.message;
+    console.warn('[sharepoint]', e.message, e.cause?.code ?? '');
   } finally { busy = false; }
 }
 
@@ -128,7 +146,19 @@ function sendBuf(req, res, type, raw, gz, extra = {}) {
   res.end(raw);
 }
 
-const server = http.createServer(async (req, res) => {
+const MAX_UPLOAD = 25 * 1024 * 1024;
+
+// one bad request must never stop the server for everybody
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    const bad = e instanceof URIError || e.code === 'ERR_INVALID_URL';
+    if (!bad) console.error('[request]', e.message);
+    if (res.headersSent) return res.destroy();
+    json(res, bad ? 400 : 500, { error: bad ? 'Invalid address' : 'Something went wrong' });
+  });
+});
+
+async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
 
   // ----- auth -----
@@ -164,15 +194,23 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/status') return json(res, 200, statusInfo());
   if (url.pathname === '/api/refresh' && req.method === 'POST') { await pollRemote(); return json(res, 200, statusInfo()); }
   if (url.pathname === '/api/upload' && req.method === 'POST') {
+    if (!canUpload()) return json(res, 409, { error: 'The dashboard is reading the live sheet, so a copy is not needed' });
     const chunks = [];
-    for await (const c of req) chunks.push(c);
-    try { ingest(Buffer.concat(chunks), 'upload'); return json(res, 200, statusInfo()); }
+    let size = 0;
+    for await (const c of req) {
+      size += c.length;
+      if (size > MAX_UPLOAD) { res.setHeader('Connection', 'close'); return json(res, 413, { error: 'The file is larger than 25 MB' }); }
+      chunks.push(c);
+    }
+    const file = Buffer.concat(chunks);
+    if (!/^(504b|d0cf)/.test(file.toString('hex', 0, 2))) return json(res, 400, { error: 'This is not an Excel file' });
+    try { ingest(file, 'upload'); return json(res, 200, statusInfo()); }
     catch (e) { return json(res, 400, { error: e.message }); }
   }
 
   // static (production build)
   let file = path.join(DIST, decodeURIComponent(url.pathname));
-  if (!file.startsWith(DIST)) { res.writeHead(403); return res.end(); }
+  if (file !== DIST && !file.startsWith(DIST + path.sep)) { res.writeHead(403); return res.end(); }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Run "npm run build" first, or use "npm run dev".'); }
   const type = MIME[path.extname(file)] ?? 'application/octet-stream';
@@ -180,8 +218,8 @@ const server = http.createServer(async (req, res) => {
   const extra = { 'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache' };
   if (/^(text|application\/json|image\/svg)/.test(type)) return sendBuf(req, res, type, staticBuf(file), staticGz(file), extra);
   res.writeHead(200, { 'Content-Type': type, ...extra });
-  fs.createReadStream(file).pipe(res);
-});
+  fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+}
 
 server.on('error', (e) => {
   if (e.code !== 'EADDRINUSE') throw e;

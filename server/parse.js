@@ -46,6 +46,13 @@ const FIELDS = {
   status: ['status'],
 };
 
+// columns the figures are worked out from, by the name people see in the sheet
+const NEEDED = {
+  system: 'System Name', lastStatus: 'Last Status', qty: 'QTY', total: 'Total', currency: 'Currency', quoteTotal: 'Total Quote & PO', days: 'Days',
+  supplier: 'Supplier', poNum: 'PO Num', poDate: 'PO Date', advPaymentDate: 'If Date Of ADV Payment', eta: 'ETA', qtyDelivered: 'QTY Delivered',
+  valueReceived: 'Value Received', invNum: 'INV Num', invDate: 'INV Date', dnNum: 'DN Num', dnDate: 'DN Date',
+};
+
 const NUMERIC = new Set(['qty', 'unitPrice', 'total', 'quoteTotal', 'days', 'qtyDelivered', 'totalQty', 'valueReceived', 'remainingQty', 'remainingValue']);
 const DATES = new Set(['prDate', 'poDate', 'erpPoDate', 'sentToSupplier', 'advPaymentDate', 'swiftDate', 'eta', 'amDate', 'invDate', 'dnDate']);
 // PO-level fields that are safe to carry to the following lines of the same PO
@@ -145,8 +152,8 @@ export function parseWorkbook(buffer, opts = {}) {
   const { sheetName = 'Qiddiyah Water Theme Park', defaultCurrency = 'SAR', fillDownPO = true } = opts;
   const wb = XLSX.read(buffer, { type: 'buffer', cellDates: true, dense: false });
   const name = wb.SheetNames.find((n) => n.trim().toLowerCase() === sheetName.trim().toLowerCase())
-    ?? wb.SheetNames.find((n) => n.toLowerCase().includes('qiddiyah'))
-    ?? wb.SheetNames[0];
+    ?? (wb.SheetNames.length === 1 ? wb.SheetNames[0] : undefined);
+  if (!name) throw new Error(`The file has no sheet named "${sheetName}".`);
   const ws = wb.Sheets[name];
   const grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true, UTC: true });
 
@@ -162,13 +169,16 @@ export function parseWorkbook(buffer, opts = {}) {
   // locate header row (the one that has "PO Num" or "System Name")
   let headerRow = grid.findIndex((row) => row?.some((c) => ['ponum', 'systemname'].includes(norm(c))));
   if (headerRow < 0) headerRow = 0;
-  const headers = grid[headerRow].map(norm);
+  const headers = (grid[headerRow] ?? []).map(norm);
   const col = {};
   for (const [field, aliases] of Object.entries(FIELDS)) {
     const idx = headers.findIndex((h) => aliases.includes(h));
     if (idx >= 0) col[field] = idx;
   }
   const missing = Object.keys(FIELDS).filter((f) => col[f] == null);
+  // without these the figures would be wrong, not just incomplete: refuse the file, so the last good copy stays on screen
+  const lost = Object.entries(NEEDED).filter(([f]) => col[f] == null).map(([, label]) => label);
+  if (lost.length) throw new Error(`The sheet is missing ${lost.length === 1 ? 'a column' : 'columns'} the dashboard needs: ${lost.join(', ')}.`);
 
   const cellAt = (r, f) => (col[f] == null ? null : ws[XLSX.utils.encode_cell({ r, c: col[f] })]);
 
@@ -226,6 +236,7 @@ export function parseWorkbook(buffer, opts = {}) {
     prev = item;
   }
 
+  if (!items.length) throw new Error('The sheet has no order lines.');
   settlePOs(items, defaultCurrency);
   // a discount typed in the row right under a PO (often without its PO number) explains a total lower than the lines
   const last = new Map();

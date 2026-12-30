@@ -5,5 +5,6 @@
   "pollSeconds": 15,
   "port": 5050,
   "defaultCurrency": "SAR",
+  "exchangeRates": { "USD": 3.75, "EUR": 4.05, "GBP": 4.75, "AED": 1.021, "CNY": 0.52, "EGP": 0.075 },
   "fillDownPO": true
 }

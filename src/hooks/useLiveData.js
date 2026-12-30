@@ -52,8 +52,11 @@ export function useLiveData(onExpired) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const r = await fetch('/api/refresh', { method: 'POST' });
-    setStatus(await r.json());
+    try {
+      const r = await fetch('/api/refresh', { method: 'POST' });
+      if (r.status === 401) { expiredRef.current?.(); return; }
+      if (r.ok) setStatus(await r.json());
+    } catch { /* offline: the regular check shows it */ }
   }, []);
 
   const upload = useCallback(async (file) => {

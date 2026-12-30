@@ -71,7 +71,7 @@ function LineEta({ l, parked }) {
 const lineStatus = (l) => (l.onHold ? 'On hold' : l.deleted ? 'Deleted' : l.lastStatus || '—');
 const lineDoc = (v, miss) => (miss ? <Badge tone="amber">{{ both: 'Missing', number: 'No number', date: `${v} · no date` }[miss]}</Badge> : v || '—');
 
-export default function POTable({ rows, view: COLS = VIEWS.all, title, note, emptyText = 'No data', fileName = 'export', defaultSort = { key: 'valueSAR', dir: -1 } }) {
+export default function POTable({ rows, view: COLS = VIEWS.all, title, note, emptyText = 'No data', all = false, fileName = 'export', defaultSort = { key: 'valueSAR', dir: -1 } }) {
   const [sort, setSort] = useState(defaultSort);
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState(null);
@@ -88,7 +88,7 @@ export default function POTable({ rows, view: COLS = VIEWS.all, title, note, emp
 
   const pages = Math.max(1, Math.ceil(sorted.length / size));
   const cur = Math.min(page, pages - 1);
-  const shown = sorted.slice(cur * size, cur * size + size);
+  const shown = all ? sorted : sorted.slice(cur * size, cur * size + size); // a printed report lists every row
   const visible = COLS.filter((c) => !c.hidden);
 
   const exportCsv = () => {

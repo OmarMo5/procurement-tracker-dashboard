@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 
 /* the top bar floats on the headline picture */
-.topbar.over { position: absolute; inset: 0 0 auto; padding: 24px var(--gut); background: none; border: 0; color: #fff; }
+.topbar.over { position: absolute; left: 0; right: 0; padding: 24px var(--gut); background: none; border: 0; color: #fff; }
 .over .muted { color: #c6d6fb; }
 .over .icon-btn, .over .live-pill, .over .user-chip { background: rgba(4, 14, 46, .5); border-color: rgba(190, 215, 255, .22); color: #fff; }
 .over .icon-btn:hover { background: #fff; color: #0b1f66; border-color: #fff; }
@@ -354,13 +354,58 @@ button { font: inherit; color: inherit; }
   .table-scroll > .table > tbody > tr:not(.detail):hover > :first-child, .table-scroll > .table > tbody > tr.open > :first-child { background: var(--hover); }
   .table-toolbar { padding: 18px 32px 12px; } .table-note { padding: 0 32px 18px; }
 }
+/* shown above the headline while the sheet itself cannot be read */
+.stale { position: relative; z-index: 21; padding: 11px var(--gut); font-size: 14px; background: #ffe2ad; color: #3d2500; }
+.print-head { display: none; }
+
+/* printed report: white paper, A4 landscape, every row of the open list. App.jsx sets data-print just before printing. */
+@page { size: A4 landscape; margin: 10mm; }
+[data-print] {
+  --gut: 0px; --shadow: none; background: #fff;
+  & body { background: #fff; }
+  & * { animation: none !important; transition: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  & .app { width: 1040px; min-height: 0; margin: 0 auto; }
+  & .topbar.over { position: static; padding: 0 0 12px; color: var(--text); }
+  & .topbar .muted { color: var(--muted); }
+  & .topbar .logo { background: #0d3fd0; color: #fff; }
+  & :is(.top-actions, .filter-bar, .tabs, .pager, .sync-line, .hero .water, .card .btn, .sort-select, .att-label svg, .range-note, .sort) { display: none !important; }
+  & .print-head { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 10px 0; font-size: 13px; border-top: 2px solid #0d3fd0; color: var(--text); }
+  & .content { padding: 18px 0 0; gap: 18px; display: block; }
+  & .content > * { margin-bottom: 18px; }
+  & .card, & .hero { border-radius: 10px; break-inside: avoid; box-shadow: none; }
+  & .orders, & .parked { break-inside: auto; border: 0; }
+  & .orders { break-before: page; }
+  & .card-head { padding: 16px 20px 0; } & .card-body { padding: 12px 20px 16px; }
+  & .hero { display: grid; grid-template: auto auto / 1.25fr 1fr; align-items: center; height: auto; min-height: 0; color: var(--text); background: #fff; border: 1px solid var(--border-strong); }
+  & .hero-main { position: static; grid-area: 1 / 1; padding: 22px 24px; }
+  & .hero-figure { font-size: 76px; color: #0d3fd0; margin: 4px 0 8px; }
+  & .hero-main > p, & .hero-main > p b, & .hero-facts dt { color: var(--text); }
+  & .hero-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-top: 14px; }
+  & .gauge { position: static; grid-area: 1 / 2; width: auto; height: auto; margin: 0 24px 0 0; flex-direction: column; border: 0; }
+  & .gauge li, & .gauge .g-supplied { height: auto; flex-direction: row; justify-content: space-between; align-items: baseline; padding: 11px 0 11px 22px; border-bottom: 1px solid var(--border); }
+  & .gauge li::before { left: 0; right: auto; top: 50%; bottom: auto; width: 12px; height: 12px; margin-top: -6px; background: #0a98a6; }
+  & .gauge .g-unpaid::before { background: #1f44e0; } & .gauge .g-open::before { background: #8fa3f2; }
+  & .gauge li::after { content: none; }
+  & .gauge li > span { color: var(--text); } & .gauge .thin > span, & .gauge .thin b { display: inline; }
+  & .attention { position: static; grid-area: 2 / 1 / 3 / 3; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 24px; background: #f4f6fe; border-top: 1px solid var(--border); }
+  & .att, & .att:nth-child(n+3) { min-height: 0; padding: 14px 12px 14px 0; border: 0; color: var(--text); column-gap: 12px; }
+  & .att-value { font-size: 32px; } & .att-label { font-size: 13.5px; } & .att-foot { font-size: 12px; color: var(--muted); } & .att-foot b { color: var(--text); }
+  & .t-red .att-value { color: var(--rose); } & .t-amber .att-value { color: var(--amber); } & .t-blue .att-value { color: #0d3fd0; }
+  & .cur-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  & .grid.g-2 { grid-template-columns: 1.35fr 1fr; gap: 18px; break-inside: avoid; }
+  & .river svg { height: 110px; } & .stream { display: none; }
+  & .table-toolbar { padding: 0 0 8px; } & .table-note { padding: 0 0 12px; }
+  & .table-scroll { overflow: visible; }
+  & .table { font-size: 11.5px; } & .table th, & .table td { padding: 7px 6px; white-space: normal; }
+  & .table > * > tr > :first-child { position: static !important; padding-inline-start: 8px !important; }
+  & .table tr { break-inside: avoid; }
+  & .clip { max-width: 130px; white-space: normal; overflow: visible; }
+  & .pct-cell { min-width: 84px; }
+  & .toast { position: fixed; }
+}
 @media print {
-  .hero { height: auto; min-height: 640px; }
-  .hero, .attention, .bar-fill, .gauge li::before, .ol-mark, .river path { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .topbar .top-actions, .filters, .toast { display: none !important; }
-  .filter-bar { position: static; }
-  .card, .hero, .att { break-inside: avoid; box-shadow: none; }
-  .table-scroll { max-height: none; }
+  .toast, .top-actions, .filter-bar, .pager { display: none !important; }
+  .card, .hero { break-inside: avoid; }
 }
 
 /* ================= Motion layer ================= */

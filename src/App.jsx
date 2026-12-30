@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveData } from './hooks/useLiveData.js';
 import { buildModel, filterItems, prepareLines, DEFAULT_FX } from './lib/model.js';
 import { money, num, pct, compact, date, days, timeAgo, CUR_NAME } from './lib/format.js';
@@ -14,22 +14,47 @@ import POTable, { VIEWS } from './components/POTable.jsx';
 const ALERT_DAYS = 5;
 const FULL = 0.86; // how high in the headline picture 100% sits
 const NO_FILTERS = { category: '', system: '', supplier: '', currency: '', search: '', dateField: 'poDate', period: '', from: '', to: '' };
+const CAN_NOTIFY = 'Notification' in window && !/Android|iPhone|iPad/i.test(navigator.userAgent);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+
+// Printing uses its own light, paper-sized layout: draw it, let the charts settle, then open the print window.
+function usePrint() {
+  const [on, setOn] = useState(false);
+  const start = useCallback(() => setOn(true), []);
+  useEffect(() => {
+    const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setOn(true); } };
+    const done = () => setOn(false);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('afterprint', done);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('afterprint', done); };
+  }, []);
+  useEffect(() => {
+    if (!on) return undefined;
+    const top = window.scrollY;
+    document.documentElement.dataset.print = '';
+    const t = setTimeout(() => window.print(), 1900);
+    return () => { clearTimeout(t); delete document.documentElement.dataset.print; window.scrollTo({ top, behavior: 'instant' }); };
+  }, [on]);
+  return { on, start };
+}
 
 export default function App({ user, onLogout, onExpired }) {
   const { data, status, conn, pulse, refresh, upload } = useLiveData(onExpired);
   const [theme, setTheme] = useState(() => load('qd-view', 'dark'));
-  const [fx, setFx] = useState(() => ({ ...DEFAULT_FX, ...load('qd-fx', {}) }));
+  const fxKey = JSON.stringify(status.exchangeRates ?? null);
+  const fx = useMemo(() => ({ ...DEFAULT_FX, ...JSON.parse(fxKey), SAR: 1 }), [fxKey]); // set on the server, the same for everyone
+  const printing = usePrint();
   const [filters, setFilters] = useState(NO_FILTERS);
   const [tab, setTab] = useState('alerts');
   const [showFx, setShowFx] = useState(false);
+  const closeFx = useCallback(() => setShowFx(false), []);
   const [toast, setToast] = useState(null);
   const [, tick] = useState(0);
   const tableRef = useRef(null);
   const [parkedTab, setParkedTab] = useState('cancelled');
 
-  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('qd-view', JSON.stringify(theme)); }, [theme]);
-  useEffect(() => { localStorage.setItem('qd-fx', JSON.stringify(fx)); }, [fx]);
+  useEffect(() => { document.documentElement.dataset.theme = printing.on ? 'light' : theme; }, [theme, printing.on]); // paper is white
+  useEffect(() => { localStorage.setItem('qd-view', JSON.stringify(theme)); }, [theme]);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (!pulse) return;
@@ -52,12 +77,13 @@ export default function App({ user, onLogout, onExpired }) {
   // browser notification for new ETA alerts
   const notified = useRef(new Set());
   useEffect(() => {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!CAN_NOTIFY || Notification.permission !== 'granted') return;
     for (const p of m.soon) {
       const k = `${p.poNum}:${p.eta}`;
       if (notified.current.has(k)) continue;
       notified.current.add(k);
-      new Notification(`Arrival alert: ${p.poNum}`, { body: `${p.supplier || ''} · expected ${date(p.eta)} (in ${days(p.etaDays)})` });
+      try { new Notification(`Arrival alert: ${p.poNum}`, { body: `${p.supplier || ''} · expected ${date(p.eta)} (in ${days(p.etaDays)})` }); }
+      catch { return; } // phones refuse notifications from a page: the alert is still in the list
     }
   }, [m.soon]);
 
@@ -110,6 +136,11 @@ export default function App({ user, onLogout, onExpired }) {
   return (
     <div className="app">
       {pulse > 0 && <div key={pulse} className="sync-line" aria-hidden="true" />}
+      {status.error && data?.updatedAt && (
+        <div className="stale" role="alert">
+          <b>The sheet cannot be read right now.</b> These figures are from the last good copy, {new Date(data.updatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. <span>{status.error}</span>
+        </div>
+      )}
       <header className={`topbar ${empty ? '' : 'over'}`}>
         <div className="brand">
           <div className="logo"><Icon name="wave" size={26} stroke={2.2} /></div>
@@ -125,17 +156,17 @@ export default function App({ user, onLogout, onExpired }) {
             <span className="muted small">· {status.source === 'sharepoint' ? 'checked' : 'updated'} {timeAgo(status.source === 'sharepoint' ? status.lastCheck : status.lastChange)}</span>
           </div>
           <button className="icon-btn" title="Refresh now" onClick={refresh}><Icon name="refresh" /></button>
-          <label className="icon-btn" title="Upload a copy of the sheet (xlsx)">
+          {status.canUpload && <label className="icon-btn" title="Upload a copy of the sheet (xlsx)">
             <Icon name="upload" />
             <input type="file" accept=".xlsx,.xlsm,.xls" hidden onChange={async (e) => {
               const f = e.target.files?.[0]; if (!f) return;
               try { await upload(f); } catch (err) { setToast(err.message); }
               e.target.value = '';
             }} />
-          </label>
+          </label>}
           <button className="icon-btn" title="Exchange rates" onClick={() => setShowFx(true)}><Icon name="settings" /></button>
-          <button className="icon-btn" title="Print / PDF" onClick={() => window.print()}><Icon name="print" /></button>
-          {'Notification' in window && Notification.permission === 'default' && (
+          <button className="icon-btn" title="Print / PDF" onClick={printing.start}><Icon name="print" /></button>
+          {CAN_NOTIFY && Notification.permission === 'default' && (
             <button className="icon-btn" title="Enable alert notifications" onClick={() => Notification.requestPermission()}><Icon name="bell" /></button>
           )}
           <button className="icon-btn" title="Theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
@@ -151,6 +182,12 @@ export default function App({ user, onLogout, onExpired }) {
         <EmptyState status={status} conn={conn} upload={upload} />
       ) : (
         <main>
+          <div className="print-head">
+            <b>Supply status report</b>
+            <span>{date(today.toLocaleDateString('en-CA'))}</span>
+            <span>Sheet as of {new Date(data.updatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+            {anyFilter && <span>Only: {[filters.category, filters.system, filters.supplier, filters.currency, filters.search && `“${filters.search}”`, dated && `${fieldLabel(filters.dateField)} ${rangeText(filters.from, filters.to)}`].filter(Boolean).join(', ')}</span>}
+          </div>
           {/* headline: supply progress as the level of the water */}
           <section className="hero" aria-label="Supply progress">
             <Water scene={TANK} level={Math.min(1, share(m.receivedSAR)) * FULL} />
@@ -246,7 +283,7 @@ export default function App({ user, onLogout, onExpired }) {
                 </button>
               ))}
             </div>
-            <POTable key={tab} rows={tabs[tab].rows} view={VIEWS[tabs[tab].view]} title={tabs[tab].label} note={tabs[tab].note} emptyText={tabs[tab].empty} defaultSort={tabs[tab].sort} fileName={fileName(tab)} />
+            <POTable key={tab} rows={tabs[tab].rows} view={VIEWS[tabs[tab].view]} all={printing.on} title={tabs[tab].label} note={tabs[tab].note} emptyText={tabs[tab].empty} defaultSort={tabs[tab].sort} fileName={fileName(tab)} />
           </section>
 
           {/* kept apart: none of these are in the figures above */}
@@ -263,7 +300,7 @@ export default function App({ user, onLogout, onExpired }) {
                   <button key={k} className={`tab ${parkedTab === k ? 'active' : ''}`} onClick={() => setParkedTab(k)}>{t.label} <span className="tab-count num">{t.rows.length}</span></button>
                 ))}
               </div>
-              <POTable key={parkedTab} rows={parkedTabs[parkedTab].rows} view={VIEWS.parked} title={parkedTabs[parkedTab].label} emptyText={parkedTabs[parkedTab].empty} fileName={fileName(parkedTab)} />
+              <POTable key={parkedTab} rows={parkedTabs[parkedTab].rows} view={VIEWS.parked} all={printing.on} title={parkedTabs[parkedTab].label} emptyText={parkedTabs[parkedTab].empty} fileName={fileName(parkedTab)} />
             </section>
           )}
 
@@ -284,32 +321,32 @@ export default function App({ user, onLogout, onExpired }) {
         </main>
       )}
 
-      {showFx && <FxModal fx={fx} setFx={setFx} onClose={() => setShowFx(false)} currencies={opts.currency} />}
+      {showFx && <FxModal fx={fx} onClose={closeFx} currencies={opts.currency} />}
+      {printing.on && <div className="toast"><Icon name="print" size={16} /> Preparing the report…</div>}
       {toast && <div className="toast"><Icon name="check" size={16} /> {toast}</div>}
     </div>
   );
 }
 
-function FxModal({ fx, setFx, onClose, currencies }) {
-  const list = [...new Set([...Object.keys(DEFAULT_FX), ...currencies])];
-  const [draft, setDraft] = useState(fx);
+function FxModal({ fx, onClose, currencies }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const list = [...new Set([...currencies, ...Object.keys(fx)])].filter((c) => c !== 'SAR');
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <header className="card-head"><h3>Exchange rates to SAR</h3><button className="icon-btn" onClick={onClose}><Icon name="x" /></button></header>
-        <p className="muted small">Used to compute “Total value (SAR)”. Saved on this device.</p>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Exchange rates" onClick={(e) => e.stopPropagation()}>
+        <header className="card-head"><h3>Exchange rates to SAR</h3><button className="icon-btn" title="Close" autoFocus onClick={onClose}><Icon name="x" /></button></header>
+        <p className="muted small">The same rates are used for everyone, so all users see the same totals. The administrator sets them.</p>
         <div className="fx-list">
           {list.map((c) => (
-            <label key={c} className="fx-row">
-              <span><b>{c}</b> <span className="muted small">{CUR_NAME[c] ?? ''}</span></span>
-              <input type="number" step="0.0001" min="0" disabled={c === 'SAR'} value={draft[c] ?? ''} placeholder="1"
-                onChange={(e) => setDraft((d) => ({ ...d, [c]: e.target.value === '' ? undefined : Number(e.target.value) }))} />
-            </label>
+            <div key={c} className="fx-row">
+              <span><b>1 {c}</b> <span className="muted small">{CUR_NAME[c] ?? ''}</span></span>
+              <span className="num">{fx[c] ? `${fx[c]} SAR` : 'No rate set'}</span>
+            </div>
           ))}
-        </div>
-        <div className="modal-actions">
-          <button className="btn ghost" onClick={() => setDraft(DEFAULT_FX)}>Defaults</button>
-          <button className="btn primary" onClick={() => { setFx({ ...draft, SAR: 1 }); onClose(); }}>Save</button>
         </div>
       </div>
     </div>
