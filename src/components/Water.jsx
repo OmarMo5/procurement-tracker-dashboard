@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-const HEAD = 'precision highp float; uniform vec2 r; uniform float t, level, energy, mx, dive;';
+const HEAD = 'precision highp float; uniform vec2 r; uniform float t, level, energy, mx;';
 
 // Side view of a tank filled up to `level` (0..1 of the height).
 export const TANK = `${HEAD}
@@ -36,54 +36,6 @@ void main() {
   gl_FragColor = vec4(col, 1.);
 }`;
 
-// Open sea before sunrise, seen in perspective.
-export const SEA = `${HEAD}
-vec3 sky(vec2 d) {
-  float h = max(d.y, 0.);
-  vec3 c = mix(vec3(.10, .55, .78), vec3(.035, .19, .56), smoothstep(0., .22, h));
-  c = mix(c, vec3(.008, .03, .12), smoothstep(.12, .85, h));
-  float g = exp(-pow(abs(d.x - .27), 1.5) * 2.2);
-  c += vec3(1., .62, .30) * g * exp(-h * 9.) * .7;
-  c += vec3(1., .86, .62) * exp(-dot(d - vec2(.27, .02), d - vec2(.27, .02)) * 240.) * .6;
-  return c;
-}
-vec3 sea(vec2 q, float far) {
-  float hgt = 0., amp = 1., fr = 1., sum = 0.; vec2 g = vec2(0.); float an = 0.;
-  for (int i = 0; i < 11; i++) {
-    vec2 dir = vec2(sin(an), cos(an));
-    float ph = dot(dir, q) * fr + t * (1. + fr * .16);
-    float e = exp(sin(ph) - 1.);
-    float de = e * cos(ph);
-    hgt += e * amp; g += dir * de * amp * fr * .5;
-    q += dir * de * amp * .18;
-    sum += amp; amp *= .80; fr *= 1.21; an += 1232.4;
-  }
-  return vec3(g / sum * far, hgt / sum);
-}
-void main() {
-  vec2 u = (gl_FragCoord.xy * 2. - r) / r.y;
-  float hz = .24 + dive * 1.5;
-  float y = u.y - hz;
-  vec3 col;
-  if (y > 0.) col = sky(vec2(u.x, y));
-  else {
-    float z = .55 / max(-y, .004);
-    vec3 s = sea(vec2(u.x * z * 1.5, z * 1.5 + t * .35), 1.15 / (1. + z * .10));
-    vec3 n = normalize(vec3(-s.x, 1., -s.y));
-    vec3 v = normalize(vec3(u.x, y, 1.4));
-    float fres = .03 + .97 * pow(1. - max(dot(n, -v), 0.), 4.);
-    vec3 rf = reflect(v, n);
-    vec3 deep = mix(vec3(.006, .045, .19), vec3(.02, .36, .62), s.z * s.z * 1.1);
-    col = mix(deep, sky(vec2(rf.x / max(rf.z, .25) * 1.4, abs(rf.y))), clamp(fres, 0., 1.));
-    vec3 sun = normalize(vec3(.27, .10, 1.4));
-    col += vec3(1., .72, .42) * pow(max(dot(rf, sun), 0.), 300.) * 1.1;
-    col = mix(col, sky(vec2(u.x, 0.)), exp(y * 26.) * .8);
-  }
-  col = mix(col, vec3(.02, .16, .58), clamp(dive * .9, 0., 1.));
-  col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5) - .5) / 200.;
-  gl_FragColor = vec4(pow(max(col, 0.), vec3(.94)), 1.);
-}`;
-
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function program(gl, frag) {
@@ -95,12 +47,12 @@ function program(gl, frag) {
   return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
 }
 
-// Draws one of the scenes above. Without WebGL the CSS background behind it shows instead.
-export default function Water({ scene, level = 0, dive = 0, className = '' }) {
+// Draws the scene above. Without WebGL the CSS background behind it shows instead.
+export default function Water({ scene, level = 0, className = '' }) {
   const ref = useRef(null);
-  const goal = useRef({ level, dive });
+  const goal = useRef(level);
   const redraw = useRef(() => {});
-  useEffect(() => { goal.current = { level, dive }; redraw.current(); }, [level, dive]);
+  useEffect(() => { goal.current = level; redraw.current(); }, [level]);
 
   useEffect(() => {
     const cv = ref.current;
@@ -113,11 +65,11 @@ export default function Water({ scene, level = 0, dive = 0, className = '' }) {
     const a = gl.getAttribLocation(p, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    const u = Object.fromEntries(['r', 't', 'level', 'energy', 'mx', 'dive'].map((k) => [k, gl.getUniformLocation(p, k)]));
+    const u = Object.fromEntries(['r', 't', 'level', 'energy', 'mx'].map((k) => [k, gl.getUniformLocation(p, k)]));
 
     const still = calm();
     let raf = 0, last = 0, time = 8, visible = true, scale = 1, slow = 0;
-    const now = { level: still ? goal.current.level : 0, dive: 0, energy: 0, mx: 0 };
+    const now = { level: still ? goal.current : 0, energy: 0, mx: 0 };
 
     const size = () => {
       // a soft picture does not need every pixel: at most ~0.9 million are drawn
@@ -128,7 +80,7 @@ export default function Water({ scene, level = 0, dive = 0, className = '' }) {
     };
     const draw = () => {
       gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.t, time); gl.uniform1f(u.level, now.level);
-      gl.uniform1f(u.energy, now.energy); gl.uniform1f(u.mx, now.mx); gl.uniform1f(u.dive, now.dive);
+      gl.uniform1f(u.energy, now.energy); gl.uniform1f(u.mx, now.mx);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const frame = (ts) => {
@@ -139,13 +91,12 @@ export default function Water({ scene, level = 0, dive = 0, className = '' }) {
       // a slow graphics card gets a smaller picture instead of a stuttering page
       if (last && gap > 60 && gap < 400) { if (++slow > 20 && scale > 0.4) { scale *= 0.7; slow = 0; size(); } } else slow = Math.max(0, slow - 1);
       last = ts; time += dt;
-      now.level += (goal.current.level - now.level) * (1 - Math.exp(-dt * 1.7));
-      now.dive += (goal.current.dive - now.dive) * (1 - Math.exp(-dt * 3.2));
+      now.level += (goal.current - now.level) * (1 - Math.exp(-dt * 1.7));
       now.energy *= Math.exp(-dt * 1.1);
       draw();
     };
     const run = () => { cancelAnimationFrame(raf); last = 0; if (visible && !still) raf = requestAnimationFrame(frame); };
-    redraw.current = () => { if (still) { now.level = goal.current.level; now.dive = goal.current.dive; draw(); } };
+    redraw.current = () => { if (still) { now.level = goal.current; draw(); } };
 
     // moving the pointer across the water makes a ripple
     const onMove = (e) => {

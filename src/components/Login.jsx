@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Icon } from './ui.jsx';
-import Water, { SEA } from './Water.jsx';
+import Water, { TANK } from './Water.jsx';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function Login({ onLogin }) {
   const [form, setForm] = useState({ username: '', password: '' });
@@ -19,7 +21,7 @@ export default function Login({ onLogin }) {
     if (busy || done) return;
     const username = form.username.trim();
     if (!username || !form.password) { setErr('Enter your email and password.'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(username)) { setErr('Enter a valid email address.'); return; }
+    if (!EMAIL.test(username)) { setErr('Enter a valid email address.'); return; }
     setErr(''); setBusy(true);
     try {
       const r = await fetch('/api/login', {
@@ -29,31 +31,28 @@ export default function Login({ onLogin }) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(j.error || 'Sign-in failed. Try again.'); return; }
       setDone(true);
-      setTimeout(() => onLogin(j), 950);
+      setTimeout(() => onLogin(j), 1200);
     } catch {
       setErr('Could not reach the server. Check your connection and try again.');
     } finally { setBusy(false); }
   };
 
+  // the water rises with each completed field and fills the screen on the way in
+  const level = done ? 1.12 : 0.17 + (EMAIL.test(form.username.trim()) ? 0.06 : 0) + (form.password ? 0.06 : 0);
+
   return (
     <div className={`login ${done ? 'done' : ''}`}>
-      <header className="login-scene">
-        <Water scene={SEA} dive={done ? 1 : 0} />
-        <div className="login-brand">
-          <span className="login-mark"><Icon name="wave" size={24} stroke={2.4} /></span>
-          Procurement Dashboard
-        </div>
-        <div className="login-title">
-          <h1>Qiddiyah Water <span>Theme Park</span></h1>
-          <p>Purchase orders, deliveries and invoices in one place.</p>
-        </div>
+      <Water scene={TANK} level={level} />
+      <header className="login-brand">
+        <span className="login-mark"><Icon name="wave" size={22} stroke={2.4} /></span>
+        Procurement Dashboard
       </header>
 
-      <main className="login-panel">
-        <form className="login-form" onSubmit={submit} noValidate>
-          <h2>Sign in</h2>
-          <p className="lf-lead">Enter your email and password.</p>
+      <main className="login-main">
+        <h1>Qiddiyah Water <span>Theme Park</span></h1>
+        <p className="login-lead">Sign in to follow purchase orders, deliveries and invoices.</p>
 
+        <form className="login-form" onSubmit={submit} noValidate>
           <div id="login-error" role="alert">
             {err && <p className="lf-error"><Icon name="alert" size={18} />{err}</p>}
           </div>
@@ -83,8 +82,9 @@ export default function Login({ onLogin }) {
             {busy || done ? 'Signing in' : 'Sign in'}
           </button>
         </form>
-        <p className="lf-note"><Icon name="lock" size={16} />Access is limited to authorized users.</p>
       </main>
+
+      <p className="lf-note"><Icon name="lock" size={15} />Access is limited to authorized users.</p>
     </div>
   );
 }

@@ -1,64 +1,51 @@
-/* Sign-in page: the open sea before sunrise beside a plain white panel. It looks the same in both themes. */
-.login { color-scheme: light; position: relative; overflow: hidden; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) clamp(420px, 38vw, 620px); background: #fff; color: #0c1540; }
-.login::after { content: ''; position: absolute; inset: 0; z-index: 5; background: #071a4d; opacity: 0; pointer-events: none; transition: opacity .55s ease .4s; }
+/* Sign-in page: the form sits straight on deep navy, above the same water as the dashboard. It looks the same in both themes. */
+.login { color-scheme: dark; position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; gap: 24px; padding: clamp(20px, 4vh, 36px) clamp(20px, 3.4vw, 56px); color: #f4f8ff; background: linear-gradient(#030b26 0%, #09266a 82%, #0a5fc0 82.3%, #06206a 100%); }
+.login .water { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.login::after { content: ''; position: absolute; inset: 0; z-index: 5; background: #040c22; opacity: 0; pointer-events: none; transition: opacity .35s ease .85s; }
 .login.done::after { opacity: 1; }
+.login-brand, .login-main, .lf-note { transition: opacity .5s ease; }
+.login-main { transition: opacity .5s ease, transform .9s cubic-bezier(.4, 0, .2, 1); }
+.login.done .login-brand, .login.done .login-main, .login.done .lf-note { opacity: 0; }
+.login.done .login-main { transform: translateY(-36px); }
 
-.login-scene { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: clamp(28px, 5vh, 48px) clamp(24px, 4vw, 64px); color: #fff; background: linear-gradient(#030a22 0%, #0c3a8f 30%, #35a9c9 38%, #0a3f86 40%, #03102f 100%); }
-.login-scene .water { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
-.login-scene::before { content: ''; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(3, 14, 46, .72)); }
-.login-brand, .login-title { transition: opacity .4s ease; }
-.login.done .login-brand, .login.done .login-title { opacity: 0; }
-.login-brand { display: flex; align-items: center; gap: 13px; font-size: 16px; font-weight: 620; }
-.login-mark { width: 42px; height: 42px; border-radius: 9px; display: grid; place-items: center; flex: none; background: #fff; color: #1f44e0; }
-.login-title h1 { font-size: clamp(32px, 3.3vw, 54px); font-weight: 640; font-stretch: 106%; line-height: 1.1; letter-spacing: -.022em; }
-.login-title h1 span { display: block; }
-.login-title p { margin: 14px 0 0; font-size: 16px; color: #dbe6ff; text-wrap: balance; }
+.login-brand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
+.login-mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: #fff; color: #1f44e0; }
 
-.login-panel { display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 40px clamp(24px, 4vw, 64px) 28px; }
-.login-form { align-self: center; width: 100%; max-width: 400px; display: flex; flex-direction: column; padding-block: 24px; }
-.login-form h2 { font-size: 28px; font-weight: 660; font-stretch: 104%; letter-spacing: -.02em; }
-.lf-lead { margin: 8px 0 14px; font-size: 15px; color: #56608a; }
-.lf-label { margin: 18px 0 7px; font-size: 14px; font-weight: 600; }
+.login-main { place-self: center; width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; animation: riseIn .8s cubic-bezier(.16, .8, .2, 1) backwards; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(24px); } }
+.login-main h1 { font-size: clamp(30px, 2.9vw, 42px); font-weight: 620; font-stretch: 108%; line-height: 1.12; letter-spacing: -.025em; text-align: center; white-space: nowrap; }
+.login-main h1 span { display: block; }
+.login-lead { margin: 14px 0 20px; font-size: 15px; line-height: 1.5; text-align: center; text-wrap: balance; color: #b3c5ee; }
+
+.login-form { width: 100%; display: flex; flex-direction: column; }
+.lf-label { margin: 16px 0 8px; font-size: 14px; font-weight: 560; color: #dce6ff; }
 .lf-input {
-  width: 100%; height: 50px; padding: 0 15px; border-radius: 8px; border: 1px solid #8591b8;
-  background: #fff; color: #0c1540; font: inherit; font-size: 16px; transition: border-color .15s, box-shadow .15s;
+  width: 100%; height: 52px; padding: 0 17px; border-radius: 14px; border: 1px solid #5c78bd;
+  background: rgba(4, 14, 46, .62); color: #fff; font: inherit; font-size: 16px; transition: border-color .18s, box-shadow .18s, background .18s;
 }
-.lf-input:hover { border-color: #56608a; }
-.lf-input:focus { outline: 0; border-color: #1f44e0; box-shadow: 0 0 0 3px rgba(31, 68, 224, .2); }
-.lf-input[aria-invalid='true'] { border-color: #c71732; }
-.lf-input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(199, 23, 50, .18); }
-.lf-input:-webkit-autofill { -webkit-text-fill-color: #0c1540; box-shadow: inset 0 0 0 60px #fff; }
+.lf-input:hover { border-color: #8aa5e6; }
+.lf-input:focus { outline: 0; border-color: #45dde3; background: rgba(4, 14, 46, .82); box-shadow: 0 0 0 4px rgba(69, 221, 227, .2); }
+.lf-input[aria-invalid='true'] { border-color: #ff8d9c; }
+.lf-input[aria-invalid='true']:focus { box-shadow: 0 0 0 4px rgba(255, 141, 156, .2); }
+.lf-input:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; box-shadow: inset 0 0 0 60px #0a1f55; }
 .lf-pw { position: relative; }
-.lf-pw .lf-input { padding-right: 54px; }
-.lf-pw button { position: absolute; right: 4px; top: 4px; width: 42px; height: 42px; border: 0; border-radius: 6px; background: transparent; color: #56608a; display: grid; place-items: center; cursor: pointer; }
-.lf-pw button:hover { color: #0c1540; background: #edf1ff; }
-.lf-caps { margin: 8px 0 0; font-size: 13.5px; color: #a14c00; }
-.lf-check { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 14.5px; cursor: pointer; }
-.lf-check input { width: 18px; height: 18px; margin: 0; accent-color: #1f44e0; }
-.lf-error { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; background: #fdeef0; color: #a30f27; font-size: 14px; font-weight: 550; line-height: 1.4; }
+.lf-pw .lf-input { padding-right: 56px; }
+.lf-pw button { position: absolute; right: 5px; top: 5px; width: 42px; height: 42px; border: 0; border-radius: 10px; background: transparent; color: #b3c5ee; display: grid; place-items: center; cursor: pointer; }
+.lf-pw button:hover { color: #fff; background: rgba(140, 170, 240, .16); }
+.lf-caps { margin: 8px 0 0; font-size: 13.5px; color: #ffc978; }
+.lf-check { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14.5px; cursor: pointer; }
+.lf-check input { -webkit-appearance: none; appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border-radius: 6px; border: 1px solid #5c78bd; background: rgba(4, 14, 46, .62); cursor: pointer; }
+.lf-check input:hover { border-color: #8aa5e6; }
+.lf-check input:checked { border-color: #45dde3; background: #45dde3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.4 3.4L15 7' fill='none' stroke='%23051440' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
+.lf-error { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 15px; border-radius: 14px; background: #4a1230; color: #ffd3d9; font-size: 14px; font-weight: 550; line-height: 1.4; }
 .lf-error svg { flex: none; margin-top: 1px; }
-.lf-submit { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; margin-top: 26px; border: 0; border-radius: 8px; background: #1f44e0; color: #fff; font-size: 16px; font-weight: 640; cursor: pointer; transition: background .15s; }
-.lf-submit:hover { background: #1735b8; }
-.lf-submit:disabled { cursor: progress; background: #1735b8; }
-.lf-spin { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: spin .8s linear infinite; }
-.lf-submit:focus-visible, .lf-pw button:focus-visible, .lf-check input:focus-visible { outline: 3px solid rgba(31, 68, 224, .5); outline-offset: 2px; }
-.lf-note { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 400px; margin: 0; padding-top: 18px; border-top: 1px solid #dde3f5; font-size: 13.5px; color: #56608a; }
+.lf-submit { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; margin-top: 24px; border: 0; border-radius: 14px; background: #fff; color: #0b1c58; font-size: 16px; font-weight: 660; cursor: pointer; transition: background .15s; }
+.lf-submit:hover { background: #d6f7f9; }
+.lf-submit:disabled { cursor: progress; }
+.lf-spin { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(11, 28, 88, .25); border-top-color: #0b1c58; animation: spin .8s linear infinite; }
+.lf-submit:focus-visible, .lf-pw button:focus-visible, .lf-check input:focus-visible { outline: 3px solid #45dde3; outline-offset: 3px; }
+.lf-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 13.5px; font-weight: 550; color: #fff; }
 .lf-note svg { flex: none; }
-
-@media (max-width: 900px) {
-  .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .login-scene { min-height: 34vh; min-height: 34dvh; gap: 36px; padding: 20px 22px 24px; }
-  .login-scene .water { width: 150%; } /* moves the sun to the right of the title */
-  .login-brand { font-size: 15px; gap: 11px; }
-  .login-mark { width: 36px; height: 36px; border-radius: 8px; }
-  .login-title h1 { font-size: clamp(27px, 7.4vw, 44px); }
-  .login-title p { margin-top: 8px; font-size: 14.5px; }
-  .login-panel { padding: 10px 22px 20px; }
-  .login-form { align-self: start; max-width: 480px; padding-block: 18px 26px; }
-  .login-form h2 { font-size: 24px; }
-  .lf-lead { margin: 6px 0 4px; }
-  .lf-note { max-width: 480px; }
-}
 
 /* shown for a moment while the session is checked */
 .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #071a4d; }
