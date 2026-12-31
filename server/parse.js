@@ -63,8 +63,12 @@ const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function toNumber(v) {
   if (v == null || v === '') return null;
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  // "7\n542 In Transit": what is still on its way has not been delivered
+  const all = String(v).split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean);
+  const parts = all.filter((x) => !/transit/i.test(x));
+  if (!parts.length) return null;
+  if (parts.length < all.length) return toNumber(parts.join('\n'));
   // several deliveries typed in one cell, one per line ("176\n3"): add them up
-  const parts = String(v).split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean);
   if (parts.length > 1) {
     if (/return/i.test(String(v))) return null; // returned goods are not a delivered quantity
     const nums = parts.map(toNumber).filter((n) => n != null);
@@ -136,8 +140,13 @@ function settlePOs(items, defaultCurrency) {
     for (const l of quoted) {
       if (quoted.some((o) => o !== l && o.quoteTotal && near(l.quoteTotal, o.quoteTotal * 1.15))) { l.quoteTotalVat = l.quoteTotal; l.quoteTotal = null; }
     }
-    const left = quoted.filter((l) => l.quoteTotal);
     const lineTotal = lines.reduce((a, l) => a + (l.total || 0), 0);
+    // the same PO total typed on several lines counts once, unless the line totals show that it really adds up
+    const kept = quoted.filter((l) => l.quoteTotal);
+    if (!near(kept.reduce((a, l) => a + l.quoteTotal, 0), lineTotal)) {
+      kept.forEach((l, i) => { if (kept.slice(0, i).some((o) => o.quoteTotal && Math.abs(o.quoteTotal - l.quoteTotal) < 0.01)) l.quoteTotal = null; });
+    }
+    const left = quoted.filter((l) => l.quoteTotal);
     if (left.length === 1 && lineTotal && near(left[0].quoteTotal, lineTotal * 1.15)) { left[0].quoteTotalVat = left[0].quoteTotal; left[0].quoteTotal = lineTotal; }
     // amount, adjustment, then their sum: keep the sum
     if (left.length > 2) {

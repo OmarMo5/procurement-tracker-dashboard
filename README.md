@@ -106,8 +106,8 @@ Everything is worked out per line and then added up per order, because one order
 
 | Figure | Rule |
 |---|---|
-| Order value | The PO total before VAT. If it is missing, the sum of the line totals |
-| Supplied | The delivered share of each line's value. Discounts are spread over the lines |
+| Order value | The PO total before VAT. If it is missing, the sum of the line totals. A total typed on several lines counts once |
+| Supplied | The delivered share of each line's value. Quantities marked "In Transit" are not delivered yet. Discounts are spread over the lines |
 | Remaining | Order value minus supplied |
 | Late | Not delivered and past its ETA. Items awaiting payment are not late unless their ETA was typed by hand |
 | Expected if paid today | Today plus the lead time in the sheet |

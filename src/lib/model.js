@@ -92,7 +92,8 @@ export function prepareLines(items, today) {
       out.set(l, {
         ...l, isItem: item, net: value1, netReceived: value1 * share, netRemaining: value1 * (1 - share), netArrived: value1 * recorded,
         arrivedQty: licence ? l.qty || 0 : l.qty > 0 ? Math.min(got, l.qty) : got,
-        got: licence || closed ? l.qty || got : l.qty > 0 ? Math.min(got, l.qty) : got, left: licence || closed ? 0 : Math.max((l.qty || 0) - got, 0),
+        // nothing more than was ordered counts, so ordered = delivered + remaining
+        got: licence || closed ? l.qty || got : Math.min(got, l.qty ?? got), left: licence || closed ? 0 : Math.max((l.qty || 0) - got, 0),
         arrived, cancelled, deleted, onHold, restCancelled, open, awaitingPay, etaIfPaid, eta, sheetEta: l.eta, valueSource, estimated: !gross && value > 0 && share > 0,
         missInv: live && !included && (!invNo || !l.invDate) ? (!invNo && !l.invDate ? 'both' : !invNo ? 'number' : 'date') : '',
         missDn: live && !included && !licence && !LICENCE.test(l.dnNum || '') && (!dnNo || !l.dnDate) ? (!dnNo && !l.dnDate ? 'both' : !dnNo ? 'number' : 'date') : '',
