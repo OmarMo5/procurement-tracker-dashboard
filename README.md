@@ -80,6 +80,12 @@ If the sheet cannot be read, or a column the figures need was removed or renamed
 
 The print button (or Ctrl+P) makes an A4 report with every row of the list that is open.
 
+## Putting it online
+
+The dashboard needs its Node server, which reads the sheet and checks passwords. Hosts that only serve files (Firebase Hosting, GitHub Pages) show the page but no data.
+
+`render.yaml` sets it up on [Render](https://render.com): choose **New > Blueprint**, pick this repository, then add `secrets.local.json` under **Environment > Secret Files**. The free plan sleeps after 15 minutes without visitors and takes about a minute to wake; a paid plan stays on.
+
 ## Users and login
 
 Users are listed under `users` in `secrets.local.json`. Passwords are stored as scrypt hashes, never as plain text.

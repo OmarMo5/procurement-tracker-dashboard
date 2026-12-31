@@ -1,0 +1,14 @@
+# Runs the whole dashboard (page + server) on Render.
+# After creating it, add secrets.local.json under Environment > Secret Files. It is never stored in this repository.
+services:
+  - type: web
+    name: procurement-tracker
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run serve
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

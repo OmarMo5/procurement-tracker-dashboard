@@ -30,6 +30,8 @@ export default function Login({ onLogin }) {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(j.error || 'Sign-in failed. Try again.'); return; }
+      // a host that only serves files answers every address with the page itself: that is not a sign-in
+      if (!j.username) { setErr('The dashboard server is not running at this address.'); return; }
       setDone(true);
       setTimeout(() => onLogin(j), 1200);
     } catch {

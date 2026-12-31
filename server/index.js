@@ -19,7 +19,7 @@ const config = {
   sourceUrl: process.env.SOURCE_URL ?? SOURCE_URL,
   localFile: process.env.SHEET_PATH ?? fileConfig.localFile,
   pollSeconds: Number(process.env.POLL_SECONDS ?? fileConfig.pollSeconds ?? 3),
-  port: Number(process.env.API_PORT ?? fileConfig.port ?? 5050),
+  port: Number(process.env.API_PORT ?? process.env.PORT ?? fileConfig.port ?? 5050),
 };
 
 const state = {
@@ -182,7 +182,8 @@ async function handle(req, res) {
   if (url.pathname === '/api/login' && req.method === 'POST') {
     // behind the Cloudflare tunnel every request comes from localhost; use the visitor IP it forwards
     const local = /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
-    const ip = (local && req.headers['cf-connecting-ip']) || req.socket.remoteAddress || '?';
+    // Render also puts its own proxy in front, and sets RENDER
+    const ip = ((local || process.env.RENDER) && req.headers['cf-connecting-ip']) || req.socket.remoteAddress || '?';
     if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts — try again in a minute' });
     let body = {};
     try {

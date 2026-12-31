@@ -3,3 +3,4 @@ dist
 *.local.txt
 .cache
 secrets.local.json
+.firebase
