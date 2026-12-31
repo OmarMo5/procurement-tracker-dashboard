@@ -37,44 +37,54 @@ export default function Login({ onLogin }) {
 
   return (
     <div className={`login ${done ? 'done' : ''}`}>
-      <Water scene={SEA} dive={done ? 1 : 0} />
-      <header className="login-intro">
-        <div className="login-mark"><Icon name="wave" size={32} stroke={2.4} /></div>
-        <div>
-          <h1><span>Qiddiyah</span> <span>Water</span> <span>Theme Park</span></h1>
+      <header className="login-scene">
+        <Water scene={SEA} dive={done ? 1 : 0} />
+        <div className="login-brand">
+          <span className="login-mark"><Icon name="wave" size={24} stroke={2.4} /></span>
+          Procurement Dashboard
+        </div>
+        <div className="login-title">
+          <h1>Qiddiyah Water <span>Theme Park</span></h1>
           <p>Purchase orders, deliveries and invoices in one place.</p>
         </div>
       </header>
 
-      <form className="login-form" onSubmit={submit} noValidate>
-        <h2>Sign in</h2>
-        <p>Procurement dashboard</p>
+      <main className="login-panel">
+        <form className="login-form" onSubmit={submit} noValidate>
+          <h2>Sign in</h2>
+          <p className="lf-lead">Enter your email and password.</p>
 
-        <label className="lf-label" htmlFor="email">Email address</label>
-        <input id="email" className="lf-input" name="email" type="email" autoComplete="username" autoFocus spellCheck={false}
-          value={form.username} onChange={set('username')} aria-invalid={!!err} aria-describedby="login-error" />
+          <div id="login-error" role="alert">
+            {err && <p className="lf-error"><Icon name="alert" size={18} />{err}</p>}
+          </div>
 
-        <label className="lf-label" htmlFor="password">Password</label>
-        <div className="lf-pw">
-          <input id="password" className="lf-input" name="password" type={showPw ? 'text' : 'password'} autoComplete="current-password"
-            value={form.password} onChange={set('password')} onKeyUp={capsCheck} onKeyDown={capsCheck}
-            aria-invalid={!!err} aria-describedby="login-error" />
-          <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
-            <Icon name={showPw ? 'eyeOff' : 'eye'} size={18} />
+          <label className="lf-label" htmlFor="email">Email address</label>
+          <input id="email" className="lf-input" name="email" type="email" autoComplete="username" autoFocus spellCheck={false}
+            value={form.username} onChange={set('username')} aria-invalid={!!err} aria-describedby="login-error" />
+
+          <label className="lf-label" htmlFor="password">Password</label>
+          <div className="lf-pw">
+            <input id="password" className="lf-input" name="password" type={showPw ? 'text' : 'password'} autoComplete="current-password"
+              value={form.password} onChange={set('password')} onKeyUp={capsCheck} onKeyDown={capsCheck}
+              aria-invalid={!!err} aria-describedby="login-error" />
+            <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
+              <Icon name={showPw ? 'eyeOff' : 'eye'} size={18} />
+            </button>
+          </div>
+          {caps && <p className="lf-caps">Caps Lock is on</p>}
+
+          <label className="lf-check">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Keep me signed in for 30 days
+          </label>
+
+          <button className="lf-submit" type="submit" disabled={busy || done}>
+            {(busy || done) && <span className="lf-spin" aria-hidden="true" />}
+            {busy || done ? 'Signing in' : 'Sign in'}
           </button>
-        </div>
-        {caps && <p className="lf-caps">Caps Lock is on</p>}
-
-        <label className="lf-check">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          Keep me signed in for 30 days
-        </label>
-
-        <div id="login-error" className="lf-error" role="alert">{err}</div>
-
-        <button className="lf-submit" type="submit" disabled={busy || done}>{busy || done ? 'Signing in…' : 'Sign in'}</button>
-        <p className="lf-note">Access is limited to authorized users.</p>
-      </form>
+        </form>
+        <p className="lf-note"><Icon name="lock" size={16} />Access is limited to authorized users.</p>
+      </main>
     </div>
   );
 }

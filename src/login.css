@@ -1,53 +1,65 @@
-/* Sign-in page: the open sea before sunrise, with the form resting above it. It looks the same in both themes. */
-.login { color-scheme: light; position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; padding: clamp(28px, 5vh, 56px) clamp(22px, 5.5vw, 100px); color: #fff; background: linear-gradient(#030a22 0%, #0c3a8f 36%, #35a9c9 45%, #0a3f86 47%, #03102f 100%); }
-.login .water { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+/* Sign-in page: the open sea before sunrise beside a plain white panel. It looks the same in both themes. */
+.login { color-scheme: light; position: relative; overflow: hidden; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) clamp(420px, 38vw, 620px); background: #fff; color: #0c1540; }
 .login::after { content: ''; position: absolute; inset: 0; z-index: 5; background: #071a4d; opacity: 0; pointer-events: none; transition: opacity .55s ease .4s; }
 .login.done::after { opacity: 1; }
-.login-intro, .login-form { transition: opacity .45s ease, transform .7s cubic-bezier(.5, 0, .2, 1); }
-.login.done .login-intro, .login.done .login-form { opacity: 0; transform: translateY(-50px); }
 
-.login-intro { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
-.login-mark { width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center; background: #fff; color: #0d3fd0; }
-.login-intro h1 { font-size: clamp(40px, 4.4vw, 76px); font-weight: 680; font-stretch: 108%; line-height: 1.03; letter-spacing: -.03em; margin-left: -.03em; text-shadow: 0 2px 60px rgba(3, 12, 44, .55); animation: riseIn 1.1s cubic-bezier(.16, .8, .2, 1) .15s backwards; }
-.login-intro h1 span { display: block; }
-.login-intro p { margin: 18px 0 0; font-size: clamp(15.5px, 1.2vw, 18px); line-height: 1.5; color: #e2ecff; max-width: 28em; text-shadow: 0 1px 24px rgba(3, 12, 44, .8); animation: riseIn 1.1s cubic-bezier(.16, .8, .2, 1) .3s backwards; }
-@keyframes riseIn { from { opacity: 0; transform: translateY(46px); } }
+.login-scene { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: clamp(28px, 5vh, 48px) clamp(24px, 4vw, 64px); color: #fff; background: linear-gradient(#030a22 0%, #0c3a8f 30%, #35a9c9 38%, #0a3f86 40%, #03102f 100%); }
+.login-scene .water { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.login-scene::before { content: ''; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(3, 14, 46, .72)); }
+.login-brand, .login-title { transition: opacity .4s ease; }
+.login.done .login-brand, .login.done .login-title { opacity: 0; }
+.login-brand { display: flex; align-items: center; gap: 13px; font-size: 16px; font-weight: 620; }
+.login-mark { width: 42px; height: 42px; border-radius: 9px; display: grid; place-items: center; flex: none; background: #fff; color: #1f44e0; }
+.login-title h1 { font-size: clamp(32px, 3.3vw, 54px); font-weight: 640; font-stretch: 106%; line-height: 1.1; letter-spacing: -.022em; }
+.login-title h1 span { display: block; }
+.login-title p { margin: 14px 0 0; font-size: 16px; color: #dbe6ff; text-wrap: balance; }
 
-.login-form { align-self: center; justify-self: end; width: min(430px, 100%); padding: 40px 38px 34px; border-radius: 28px; background: rgba(4, 14, 46, .74); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); border: 1px solid rgba(190, 215, 255, .2); box-shadow: 0 40px 100px -30px rgba(0, 4, 24, .9); display: flex; flex-direction: column; animation: riseIn 1s cubic-bezier(.16, .8, .2, 1) .4s backwards; }
-.login-form h2 { font-size: 26px; font-weight: 660; font-stretch: 104%; letter-spacing: -.02em; }
-.login-form h2 + p { margin: 6px 0 12px; font-size: 15px; color: #b9c9ee; }
-.lf-label { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
+.login-panel { display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 40px clamp(24px, 4vw, 64px) 28px; }
+.login-form { align-self: center; width: 100%; max-width: 400px; display: flex; flex-direction: column; padding-block: 24px; }
+.login-form h2 { font-size: 28px; font-weight: 660; font-stretch: 104%; letter-spacing: -.02em; }
+.lf-lead { margin: 8px 0 14px; font-size: 15px; color: #56608a; }
+.lf-label { margin: 18px 0 7px; font-size: 14px; font-weight: 600; }
 .lf-input {
-  width: 100%; height: 54px; padding: 0 17px; border-radius: 14px; border: 1.5px solid transparent;
-  background: #fff; color: #08123a; font: inherit; font-size: 16px; transition: border-color .15s, box-shadow .15s;
+  width: 100%; height: 50px; padding: 0 15px; border-radius: 8px; border: 1px solid #8591b8;
+  background: #fff; color: #0c1540; font: inherit; font-size: 16px; transition: border-color .15s, box-shadow .15s;
 }
-.lf-input:focus { outline: 0; border-color: #2fe0e6; box-shadow: 0 0 0 4px rgba(47, 224, 230, .32); }
-.lf-input[aria-invalid='true'] { border-color: #ff6b80; }
-.lf-input:-webkit-autofill { -webkit-text-fill-color: #08123a; box-shadow: inset 0 0 0 60px #fff; }
+.lf-input:hover { border-color: #56608a; }
+.lf-input:focus { outline: 0; border-color: #1f44e0; box-shadow: 0 0 0 3px rgba(31, 68, 224, .2); }
+.lf-input[aria-invalid='true'] { border-color: #c71732; }
+.lf-input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(199, 23, 50, .18); }
+.lf-input:-webkit-autofill { -webkit-text-fill-color: #0c1540; box-shadow: inset 0 0 0 60px #fff; }
 .lf-pw { position: relative; }
-.lf-pw .lf-input { padding-right: 58px; }
-.lf-pw button { position: absolute; right: 6px; top: 6px; width: 42px; height: 42px; border: 0; border-radius: 10px; background: transparent; color: #4b5a88; display: grid; place-items: center; cursor: pointer; }
-.lf-pw button:hover { color: #08123a; background: #eaf0ff; }
-.lf-caps { margin: 8px 0 0; font-size: 13.5px; color: #ffc978; }
+.lf-pw .lf-input { padding-right: 54px; }
+.lf-pw button { position: absolute; right: 4px; top: 4px; width: 42px; height: 42px; border: 0; border-radius: 6px; background: transparent; color: #56608a; display: grid; place-items: center; cursor: pointer; }
+.lf-pw button:hover { color: #0c1540; background: #edf1ff; }
+.lf-caps { margin: 8px 0 0; font-size: 13.5px; color: #a14c00; }
 .lf-check { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 14.5px; cursor: pointer; }
-.lf-check input { width: 18px; height: 18px; margin: 0; accent-color: #2fe0e6; }
-.lf-error { min-height: 21px; margin: 14px 0 10px; font-size: 14px; font-weight: 550; color: #ffa3b0; }
-.lf-submit { height: 56px; border: 0; border-radius: 14px; background: #2fe0e6; color: #04143f; font-size: 17px; font-weight: 720; cursor: pointer; transition: background .15s; }
-.lf-submit:hover { background: #7df1f3; }
-.lf-submit:disabled { cursor: progress; }
-.lf-submit:focus-visible, .lf-pw button:focus-visible, .lf-check input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.lf-note { margin: 18px 0 0; font-size: 13.5px; color: #b9c9ee; }
+.lf-check input { width: 18px; height: 18px; margin: 0; accent-color: #1f44e0; }
+.lf-error { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; background: #fdeef0; color: #a30f27; font-size: 14px; font-weight: 550; line-height: 1.4; }
+.lf-error svg { flex: none; margin-top: 1px; }
+.lf-submit { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; margin-top: 26px; border: 0; border-radius: 8px; background: #1f44e0; color: #fff; font-size: 16px; font-weight: 640; cursor: pointer; transition: background .15s; }
+.lf-submit:hover { background: #1735b8; }
+.lf-submit:disabled { cursor: progress; background: #1735b8; }
+.lf-spin { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: spin .8s linear infinite; }
+.lf-submit:focus-visible, .lf-pw button:focus-visible, .lf-check input:focus-visible { outline: 3px solid rgba(31, 68, 224, .5); outline-offset: 2px; }
+.lf-note { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 400px; margin: 0; padding-top: 18px; border-top: 1px solid #dde3f5; font-size: 13.5px; color: #56608a; }
+.lf-note svg { flex: none; }
 
 @media (max-width: 900px) {
-  .login { grid-template-columns: 1fr; align-content: space-between; gap: 30px; padding: 24px 18px 26px; }
-  .login-intro { justify-content: flex-start; gap: 20px; padding-inline: 4px; }
-  .login-mark { width: 48px; height: 48px; border-radius: 14px; }
-  .login-intro h1 { font-size: clamp(32px, 9vw, 60px); }
-  .login-intro p { margin-top: 14px; }
-  .login-form { justify-self: stretch; width: 100%; max-width: 540px; padding: 24px 20px 22px; border-radius: 24px; }
-  .login-form h2 { font-size: 23px; }
+  .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .login-scene { min-height: 34vh; min-height: 34dvh; gap: 36px; padding: 20px 22px 24px; }
+  .login-scene .water { width: 150%; } /* moves the sun to the right of the title */
+  .login-brand { font-size: 15px; gap: 11px; }
+  .login-mark { width: 36px; height: 36px; border-radius: 8px; }
+  .login-title h1 { font-size: clamp(27px, 7.4vw, 44px); }
+  .login-title p { margin-top: 8px; font-size: 14.5px; }
+  .login-panel { padding: 10px 22px 20px; }
+  .login-form { align-self: start; max-width: 480px; padding-block: 18px 26px; }
+  .login-form h2 { font-size: 24px; }
+  .lf-lead { margin: 6px 0 4px; }
+  .lf-note { max-width: 480px; }
 }
 
 /* shown for a moment while the session is checked */
 .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #071a4d; }
-.boot-ring { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .2); border-top-color: #2fe0e6; animation: spin .8s linear infinite; }
+.boot-ring { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .2); border-top-color: #7db0ff; animation: spin .8s linear infinite; }

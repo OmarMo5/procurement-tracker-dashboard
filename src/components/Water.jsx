@@ -43,8 +43,8 @@ vec3 sky(vec2 d) {
   vec3 c = mix(vec3(.10, .55, .78), vec3(.035, .19, .56), smoothstep(0., .22, h));
   c = mix(c, vec3(.008, .03, .12), smoothstep(.12, .85, h));
   float g = exp(-pow(abs(d.x - .27), 1.5) * 2.2);
-  c += vec3(1., .62, .30) * g * exp(-h * 9.) * .95;
-  c += vec3(1., .86, .62) * exp(-dot(d - vec2(.27, .02), d - vec2(.27, .02)) * 90.) * .9;
+  c += vec3(1., .62, .30) * g * exp(-h * 9.) * .7;
+  c += vec3(1., .86, .62) * exp(-dot(d - vec2(.27, .02), d - vec2(.27, .02)) * 240.) * .6;
   return c;
 }
 vec3 sea(vec2 q, float far) {
@@ -76,7 +76,7 @@ void main() {
     vec3 deep = mix(vec3(.006, .045, .19), vec3(.02, .36, .62), s.z * s.z * 1.1);
     col = mix(deep, sky(vec2(rf.x / max(rf.z, .25) * 1.4, abs(rf.y))), clamp(fres, 0., 1.));
     vec3 sun = normalize(vec3(.27, .10, 1.4));
-    col += vec3(1., .72, .42) * pow(max(dot(rf, sun), 0.), 240.) * 2.2;
+    col += vec3(1., .72, .42) * pow(max(dot(rf, sun), 0.), 300.) * 1.1;
     col = mix(col, sky(vec2(u.x, 0.)), exp(y * 26.) * .8);
   }
   col = mix(col, vec3(.02, .16, .58), clamp(dive * .9, 0., 1.));
