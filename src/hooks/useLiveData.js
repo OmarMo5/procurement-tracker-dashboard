@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
-const CHECK_MS = 4000;
+const CHECK_MS = 2000;
 
 // Keeps the dashboard in sync by asking the server for its data version every few seconds and
 // downloading the data only when it changed. Plain requests on purpose: Cloudflare quick tunnels
@@ -26,7 +26,10 @@ export function useLiveData(onExpired) {
       return r.json();
     };
 
+    let running = false;
     const check = async () => {
+      if (running) return;
+      running = true;
       clearTimeout(timer);
       try {
         const s = await get('/api/status', 15000);
@@ -45,10 +48,14 @@ export function useLiveData(onExpired) {
         // one lost request is normal on a weak network; two in a row means we are offline
         if (alive && ++fails >= 2) setConn('offline');
       }
+      running = false;
       if (alive) timer = setTimeout(check, CHECK_MS);
     };
     check();
-    return () => { alive = false; clearTimeout(timer); };
+    // browsers slow down hidden tabs: catch up as soon as the page is looked at again
+    const onShow = () => { if (!document.hidden && alive) check(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onShow); };
   }, []);
 
   const refresh = useCallback(async () => {

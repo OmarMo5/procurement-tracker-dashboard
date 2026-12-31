@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { parseWorkbook } from './parse.js';
-import { downloadShared } from './sharepoint.js';
+import { sheetReader } from './sharepoint.js';
 import { SOURCE_URL } from './secrets.js';
 import { verifyUser, createSession, getSession, destroySession, rateLimited, clearAttempts, isHttps } from './auth.js';
 
@@ -18,7 +18,7 @@ const config = {
   ...fileConfig,
   sourceUrl: process.env.SOURCE_URL ?? SOURCE_URL,
   localFile: process.env.SHEET_PATH ?? fileConfig.localFile,
-  pollSeconds: Number(process.env.POLL_SECONDS ?? fileConfig.pollSeconds ?? 15),
+  pollSeconds: Number(process.env.POLL_SECONDS ?? fileConfig.pollSeconds ?? 3),
   port: Number(process.env.API_PORT ?? fileConfig.port ?? 5050),
 };
 
@@ -88,15 +88,31 @@ function loadCache() {
   catch (e) { console.warn('[cache]', e.message); }
 }
 
+const readSheet = sheetReader(config.sourceUrl || '');
 let busy = false;
+let waitUntil = 0;
+let lastGood = 0;
+let sheetError = null; // why the newest version of the sheet was refused, until a newer one arrives
 async function pollRemote() {
-  if (busy || !config.sourceUrl) return;
+  if (busy || !config.sourceUrl || Date.now() < waitUntil) return;
   busy = true;
   try {
-    const buf = await downloadShared(config.sourceUrl);
-    if (ingest(buf, 'sharepoint')) saveCache(buf);
+    const buf = await readSheet({ force: state.source === 'upload' });
+    lastGood = Date.now();
+    if (buf) {
+      sheetError = null;
+      try { if (ingest(buf, 'sharepoint')) saveCache(buf); }
+      catch (e) { sheetError = e.message; throw e; }
+    } else {
+      state.lastCheck = new Date().toISOString();
+      state.error = sheetError;
+    }
   } catch (e) {
-    state.error = e.name === 'TimeoutError' || e.message === 'fetch failed' ? 'SharePoint could not be reached.' : e.message;
+    if (e.waitSeconds) waitUntil = Date.now() + Math.min(e.waitSeconds, 600) * 1000;
+    // a hiccup of a few seconds is not worth a warning: the next check usually works
+    if (sheetError || !state.payload || Date.now() - lastGood > 45_000) {
+      state.error = e.name === 'TimeoutError' || e.message === 'fetch failed' ? 'SharePoint could not be reached.' : e.message;
+    }
     console.warn('[sharepoint]', e.message, e.cause?.code ?? '');
   } finally { busy = false; }
 }
@@ -232,7 +248,7 @@ server.listen(config.port, () => {
   watchLocal();
   if (config.sourceUrl) {
     loadCache();
-    pollRemote();
-    setInterval(pollRemote, Math.max(5, config.pollSeconds) * 1000);
+    const loop = async () => { await pollRemote(); setTimeout(loop, Math.max(2, config.pollSeconds) * 1000); };
+    loop();
   }
 });

@@ -8,7 +8,7 @@ It is **read-only**: it never changes anything in the sheet.
 
 ## Features
 
-- **Live data.** The server checks the sheet every 15 seconds and open screens update without a refresh. If the connection drops, the last good copy stays on screen.
+- **Live data.** The server asks SharePoint every 3 seconds whether the sheet has a new version, downloads it only when it has, and open screens update without a refresh. If the connection drops, the last good copy stays on screen.
 - **Key figures.** Total value, supplied value, remaining value, supply progress, and totals by currency with adjustable exchange rates.
 - **Alerts.** Late deliveries, deliveries due within 5 days, and items that arrived without a complete invoice or delivery note.
 - **Awaiting payment.** Unpaid items are kept apart from supplier delays, with the arrival date to expect if payment is made today.
@@ -59,7 +59,7 @@ Settings are in `config.json`. Some can also be set with an environment variable
 |---|---|---|
 | `localFile` | `SHEET_PATH` | Path to an `.xlsx` file on this machine. Leave `sourceUrl` empty when using it |
 | `sheetName` | | Name of the worksheet that holds the data |
-| `pollSeconds` | `POLL_SECONDS` | Seconds between checks of the link (default 15) |
+| `pollSeconds` | `POLL_SECONDS` | Seconds between checks of the link (default 3, at least 2) |
 | `port` | `API_PORT` | Server port (default 5050) |
 | `defaultCurrency` | | Currency to use when the sheet does not give one |
 | `exchangeRates` | | Rates to SAR, the same for every user. A change here shows on open screens within seconds, no restart needed |
